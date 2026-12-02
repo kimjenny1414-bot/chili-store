@@ -87,32 +87,50 @@ $("cartBtn").onclick=openCart;
 $("navCart").onclick=openCart;
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).close());
 
-$("checkoutForm").onsubmit=async e=>{
+
+$("checkoutForm").onsubmit = async (e) => {
  e.preventDefault();
- const entries=cartEntries();
- if(!entries.length)return;
- const fd=new FormData(e.currentTarget);
- if(!db){
-  alert("This is preview mode. Connect Supabase in config.js before accepting real orders.");
+ const form = e.currentTarget;
+ const entries = cartEntries();
+
+ if (!entries.length) {
+  alert("Your cart is empty.");
   return;
  }
- const payload=entries.map(x=>({product_id:x.product.id,quantity:x.qty}));
- const {data,error}=await db.rpc("create_chili_order",{
-  p_customer_name:fd.get("customer"),
-  p_phone:fd.get("phone"),
-  p_address:fd.get("address"),
-  p_items:payload
- });
- if(error){
-  alert("Order could not be placed: "+error.message);
+
+ if (!db) {
+  alert("Connection problem. Please try again later.");
   return;
  }
- cart={};
- saveCart();
- e.currentTarget.reset();
- $("cartDialog").close();
- $("successDialog").showModal();
- renderCartCount();
+
+ try {
+  const fd = new FormData(form);
+  const payload = entries.map(x => ({
+   product_id: x.product.id,
+   quantity: x.qty
+  }));
+
+  const { error } = await db.rpc("create_chili_order", {
+   p_customer_name: fd.get("customer"),
+   p_phone: fd.get("phone"),
+   p_address: fd.get("address"),
+   p_items: payload
+  });
+
+  if (error) throw error;
+
+  cart = {};
+  saveCart();
+  form.reset();
+  $("cartDialog").close();
+  renderCart();
+  $("successDialog").showModal();
+  renderCartCount();
+
+ } catch (error) {
+  console.error(error);
+  alert("Order error: " + (error.message || "Please try again."));
+ }
 };
 
 $("year").textContent=new Date().getFullYear();
