@@ -27,9 +27,7 @@ function saveCart(){localStorage.setItem("chili-cart",JSON.stringify(cart))}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 function renderCategories(){
-  const t=chiliTranslations[chiliLanguage]||chiliTranslations.en;
- const names={All:t.all,Fashion:t.fashion,Electronics:t.electronics,Beauty:t.beauty,Accessories:t.accessories};
- $("categories").innerHTML=categories.map(([name,icon])=>`<button class="category ${activeCategory===name?"selected":""}" data-category="${name}"><span>${icon}</span>${names[name]||name}</button>`).join("");
+ $("categories").innerHTML=categories.map(([name,icon])=>`<button class="category ${activeCategory===name?"selected":""}" data-category="${name}"><span>${icon}</span>${name}</button>`).join("");
  document.querySelectorAll("[data-category]").forEach(b=>b.onclick=()=>{
   activeCategory=b.dataset.category;
   renderCategories();
