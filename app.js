@@ -155,4 +155,149 @@ $("installBtn").onclick=async()=>{
 
 if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
+}const chiliTranslations = {
+ en: {
+  welcome:"WELCOME TO CHILI", title:"Shop what you love.",
+  subtitle:"Discover great finds at great prices.",
+  search:"Search products...", categories:"Categories",
+  featured:"Featured products", items:"items",
+  empty:"No products found. Try another search.",
+  about:"Shopping made simple.",
+  aboutText:"Browse products, add your favourites to the cart, and send your order to the store.",
+  home:"Home", shop:"Shop", cart:"Cart",
+  aboutNav:"About", yourCart:"Your cart", total:"Total",
+  delivery:"Delivery details", name:"Your name",
+  phone:"Phone number", address:"Delivery address",
+  placeOrder:"Place order", secure:"Your order will be sent securely to CHILI.",
+  emptyCart:"Your cart is empty.", add:"Add +", added:"Added ✓",
+  thank:"Thank you!", received:"Your order has been received. Thank you for shopping with CHILI!",
+  continue:"Continue shopping", install:"Install app",
+  emptyAlert:"Your cart is empty.",
+  connection:"Connection problem. Please try again later."
+ },
+ ar: {
+  welcome:"مرحباً بكم في CHILI", title:"تسوّق ما تحب.",
+  subtitle:"اكتشف منتجات رائعة بأسعار رائعة.",
+  search:"ابحث عن المنتجات...", categories:"الفئات",
+  featured:"المنتجات المميزة", items:"منتجات",
+  empty:"لم يتم العثور على منتجات.",
+  about:"التسوق أصبح سهلاً.",
+  aboutText:"تصفح المنتجات وأضف مفضلاتك إلى السلة وأرسل طلبك إلى المتجر.",
+  home:"الرئيسية", shop:"تسوق", cart:"السلة",
+  aboutNav:"حول", yourCart:"سلة التسوق", total:"الإجمالي",
+  delivery:"بيانات التوصيل", name:"اسمك",
+  phone:"رقم الهاتف", address:"عنوان التوصيل",
+  placeOrder:"تأكيد الطلب", secure:"سيتم إرسال طلبك بأمان إلى CHILI.",
+  emptyCart:"سلة التسوق فارغة.", add:"أضف +", added:"تمت الإضافة ✓",
+  thank:"شكراً لك!", received:"تم استلام طلبك. شكراً لتسوقك مع CHILI!",
+  continue:"متابعة التسوق", install:"تثبيت التطبيق",
+  emptyAlert:"سلة التسوق فارغة.",
+  connection:"مشكلة في الاتصال. حاول مرة أخرى."
+ },
+ fr: {
+  welcome:"BIENVENUE CHEZ CHILI", title:"Achetez ce que vous aimez.",
+  subtitle:"Découvrez de belles trouvailles à petits prix.",
+  search:"Rechercher des produits...", categories:"Catégories",
+  featured:"Produits vedettes", items:"articles",
+  empty:"Aucun produit trouvé.",
+  about:"Le shopping en toute simplicité.",
+  aboutText:"Parcourez les produits, ajoutez vos favoris au panier et envoyez votre commande.",
+  home:"Accueil", shop:"Boutique", cart:"Panier",
+  aboutNav:"À propos", yourCart:"Votre panier", total:"Total",
+  delivery:"Informations de livraison", name:"Votre nom",
+  phone:"Numéro de téléphone", address:"Adresse de livraison",
+  placeOrder:"Commander", secure:"Votre commande sera envoyée en toute sécurité à CHILI.",
+  emptyCart:"Votre panier est vide.", add:"Ajouter +", added:"Ajouté ✓",
+  thank:"Merci !", received:"Votre commande a été reçue. Merci de votre visite !",
+  continue:"Continuer vos achats", install:"Installer l'application",
+  emptyAlert:"Votre panier est vide.",
+  connection:"Problème de connexion. Veuillez réessayer."
+ },
+ tr: {
+  welcome:"CHILI'YE HOŞ GELDİNİZ", title:"Sevdiğiniz şeyleri satın alın.",
+  subtitle:"Harika ürünleri harika fiyatlarla keşfedin.",
+  search:"Ürün ara...", categories:"Kategoriler",
+  featured:"Öne çıkan ürünler", items:"ürün",
+  empty:"Ürün bulunamadı.",
+  about:"Alışveriş artık çok kolay.",
+  aboutText:"Ürünlere göz atın, favorilerinizi sepete ekleyin ve siparişinizi gönderin.",
+  home:"Ana sayfa", shop:"Mağaza", cart:"Sepet",
+  aboutNav:"Hakkında", yourCart:"Sepetiniz", total:"Toplam",
+  delivery:"Teslimat bilgileri", name:"Adınız",
+  phone:"Telefon numarası", address:"Teslimat adresi",
+  placeOrder:"Sipariş ver", secure:"Siparişiniz CHILI'ye güvenli şekilde gönderilecek.",
+  emptyCart:"Sepetiniz boş.", add:"Ekle +", added:"Eklendi ✓",
+  thank:"Teşekkürler!", received:"Siparişiniz alındı. CHILI'yi tercih ettiğiniz için teşekkürler!",
+  continue:"Alışverişe devam et", install:"Uygulamayı yükle",
+  emptyAlert:"Sepetiniz boş.",
+  connection:"Bağlantı sorunu. Lütfen tekrar deneyin."
+ },
+ zh: {
+  welcome:"欢迎来到 CHILI", title:"购买您喜欢的商品。",
+  subtitle:"发现优质商品和优惠价格。",
+  search:"搜索商品...", categories:"商品分类",
+  featured:"精选商品", items:"件商品",
+  empty:"没有找到商品。",
+  about:"让购物更简单。",
+  aboutText:"浏览商品，将喜欢的商品加入购物车并发送订单。",
+  home:"首页", shop:"商店", cart:"购物车",
+  aboutNav:"关于", yourCart:"您的购物车", total:"总计",
+  delivery:"配送信息", name:"您的姓名",
+  phone:"电话号码", address:"配送地址",
+  placeOrder:"提交订单", secure:"您的订单将安全发送至 CHILI。",
+  emptyCart:"购物车为空。", add:"添加 +", added:"已添加 ✓",
+  thank:"谢谢！", received:"您的订单已收到。感谢您选择 CHILI！",
+  continue:"继续购物", install:"安装应用",
+  emptyAlert:"购物车为空。",
+  connection:"连接问题，请稍后重试。"
+ }
+};
+
+let chiliLanguage = localStorage.getItem("chili-language") || "en";
+
+function chiliApplyLanguage() {
+ const t = chiliTranslations[chiliLanguage] || chiliTranslations.en;
+ const ids = {
+  "WELCOME TO CHILI":"welcome"
+ };
+ document.documentElement.lang = chiliLanguage;
+ document.documentElement.dir = chiliLanguage === "ar" ? "rtl" : "ltr";
+ $("languageSelect").value = chiliLanguage;
+
+ document.querySelector(".eyebrow").textContent=t.welcome;
+ document.querySelector(".hero h1").textContent=t.title;
+ document.querySelector(".hero > p:not(.eyebrow)").textContent=t.subtitle;
+ $("searchInput").placeholder=t.search;
+ document.querySelectorAll(".section-heading h2")[0].textContent=t.categories;
+ document.querySelectorAll(".section-heading h2")[1].textContent=t.featured;
+ document.querySelector(".about h2").textContent=t.about;
+ document.querySelector(".about p").textContent=t.aboutText;
+ document.querySelector(".bottom-nav a:nth-child(1)").innerHTML="⌂<small>"+t.home+"</small>";
+ document.querySelector(".bottom-nav a:nth-child(2)").innerHTML="▦<small>"+t.shop+"</small>";
+ $("navCart").innerHTML="🛒<small>"+t.cart+"</small>";
+ document.querySelector(".bottom-nav a:nth-child(4)").innerHTML="♡<small>"+t.aboutNav+"</small>";
+ document.querySelector("#cartDialog .dialog-head h2").textContent=t.yourCart;
+ document.querySelector(".cart-total span").textContent=t.total;
+ document.querySelector(".checkout h3").textContent=t.delivery;
+ document.querySelector('[name="customer"]').placeholder=t.name;
+ document.querySelector('[name="phone"]').placeholder=t.phone;
+ document.querySelector('[name="address"]').placeholder=t.address;
+ document.querySelector(".checkout button[type='submit']").textContent=t.placeOrder;
+ document.querySelector(".fine-print").textContent=t.secure;
+ document.querySelector("#successDialog h2").textContent=t.thank;
+ document.querySelector("#successDialog p").textContent=t.received;
+ document.querySelector('#successDialog button').textContent=t.continue;
+ $("installBtn").textContent=t.install;
+ $("emptyState").textContent=t.empty;
+ renderCategories();
+ renderProducts();
+ renderCart();
 }
+
+$("languageSelect").addEventListener("change",e=>{
+ chiliLanguage=e.target.value;
+ localStorage.setItem("chili-language",chiliLanguage);
+ chiliApplyLanguage();
+});
+
+chiliApplyLanguage();
