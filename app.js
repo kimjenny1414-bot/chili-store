@@ -24,7 +24,59 @@ function changeQty(id,delta){cart[id]=(cart[id]||0)+delta;if(cart[id]<=0)delete 
 function openCart(){$("cartDialog").showModal();renderCart()}
 async function loadProducts(){if(!db){renderProducts();return}const {data,error}=await db.from("products").select("id,name,description,category,price,image_url,emoji,stock,active").eq("active",true).order("created_at",{ascending:false});if(error){console.error(error);return}products=data||[];renderProducts()}
 $("searchInput").addEventListener("input",renderProducts);$("cartBtn").onclick=openCart;$("navCart").onclick=openCart;document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).close());
-$("checkoutForm").onsubmit=async e=>{e.preventDefault();const entries=cartEntries();if(!entries.length)return;const fd=new FormData(e.currentTarget);if(!db){alert("This is preview mode. Connect Supabase in config.js before accepting real orders.");return}const payload=entries.map(x=>({product_id:x.product.id,quantity:x.qty}));const {data,error}=await db.rpc("create_chili_order",{p_customer_name:fd.get("customer"),p_phone:fd.get("phone"),p_address:fd.get("address"),p_items:payload});if(error){alert("Order could not be placed: "+error.message);return}cart={};saveCart();e.currentTarget.reset();$("cartDialog").close();$("successDialog").showModal();renderCartCount()};
+
+$("checkoutForm").onsubmit = async (e) => {
+  e.preventDefault();
+
+  const entries = cartEntries();
+
+  if (!entries.length) {
+    alert("Your cart is empty.");
+    return;
+  }
+
+  if (!db) {
+    alert("Connection problem. Please try again later.");
+    return;
+  }
+
+  const button = e.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  button.textContent = "Sending order...";
+
+  try {
+    const fd = new FormData(e.currentTarget);
+
+    const payload = entries.map(x => ({
+      product_id: x.product.id,
+      quantity: x.qty
+    }));
+
+    const { error } = await db.rpc("create_chili_order", {
+      p_customer_name: fd.get("customer"),
+      p_phone: fd.get("phone"),
+      p_address: fd.get("address"),
+      p_items: payload
+    });
+
+    if (error) throw error;
+
+    cart = {};
+    saveCart();
+    e.currentTarget.reset();
+    $("cartDialog").close();
+    renderCart();
+    $("successDialog").showModal();
+
+  } catch (error) {
+    alert("Order error: " + (error.message || "Please try again."));
+  } finally {
+    button.disabled = false;
+    button.textContent = "Place order";
+    renderCartCount();
+  }
+};
+
 $("year").textContent=new Date().getFullYear();renderCategories();renderProducts();renderCartCount();loadProducts();
 let installPrompt;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("installBtn").classList.remove("hidden")});$("installBtn").onclick=async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("installBtn").classList.add("hidden")};
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.error));
