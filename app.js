@@ -15,7 +15,13 @@ const configured=cfg.supabaseUrl?.startsWith("https://")&&cfg.supabaseAnonKey&&!
 const db=configured&&window.supabase?window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey):null;
 
 let products=seedProducts, cart=JSON.parse(localStorage.getItem("chili-cart")||"{}"), activeCategory="All";
-const categories=[["All","✨"],["Fashion","👕"],["Electronics","📱"],["Beauty","🧴"],["Accessories","🎒"]];
+const categories=[
+ ["All","✨"],
+ ["Fashion","👕"],
+ ["Electronics","📱"],
+ ["Beauty","🧴"],
+ ["Accessories","🎒"]
+];
 
 function saveCart(){localStorage.setItem("chili-cart",JSON.stringify(cart))}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
