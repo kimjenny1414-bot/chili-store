@@ -295,9 +295,22 @@ function chiliApplyLanguage() {
  document.querySelector('#successDialog button').textContent=t.continue;
  $("installBtn").textContent=t.install;
  $("emptyState").textContent=t.empty;
- renderCategories();
- renderProducts();
- renderCart();
+renderCategories();
+
+const categoryNames = {
+ en:["All","Fashion","Electronics","Beauty","Accessories"],
+ ar:["الكل","الأزياء","الإلكترونيات","الجمال","الإكسسوارات"],
+ fr:["Tout","Mode","Électronique","Beauté","Accessoires"],
+ tr:["Tümü","Moda","Elektronik","Güzellik","Aksesuarlar"],
+ zh:["全部","时尚","电子产品","美容","配饰"]
+};
+
+document.querySelectorAll("[data-category]").forEach((button,index)=>{
+ button.lastChild.textContent=categoryNames[chiliLanguage][index];
+});
+
+renderProducts();
+renderCart();
 }
 
 $("languageSelect").addEventListener("change",e=>{
