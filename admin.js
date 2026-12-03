@@ -241,6 +241,7 @@ async function deleteProduct(id) {
   }
 }
 
+
 async function loadOrders() {
   const { data, error } = await db
     .from("orders")
@@ -252,19 +253,56 @@ async function loadOrders() {
   $("orderCount").textContent = (data || []).length;
 
   $("adminOrders").innerHTML = data?.length
-    ? data.map(order => `
-      <div class="order-item">
-        <strong>${escapeHtml(order.customer_name || "Customer")}</strong>
-        <p>${escapeHtml(order.phone || "")}</p>
-        <p>${escapeHtml(order.address || "")}</p>
-        <small>${escapeHtml(order.status || "New order")}</small>
-      </div>
-    `).join("")
+    ? data.map(order => {
+        const items = Array.isArray(order.items)
+          ? order.items
+          : JSON.parse(order.items || "[]");
+
+        let phone = String(order.phone || "").replace(/\D/g, "");
+        if (phone.startsWith("0")) phone = "218" + phone.slice(1);
+
+        const messageText = encodeURIComponent(
+          `Hello ${order.customer_name || "Customer"}, regarding your CHILI order.`
+        );
+
+        return `
+          <div class="order-item" style="padding:15px;margin-bottom:15px;border:1px solid #ddd;border-radius:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div>
+                <strong>${escapeHtml(order.customer_name || "Customer")}</strong>
+                <p>${escapeHtml(order.phone || "")}</p>
+                <p>${escapeHtml(order.address || "")}</p>
+              </div>
+              ${phone ? `<a href="https://wa.me/${phone}?text=${messageText}" target="_blank" rel="noopener" style="background:#168b50;color:white;padding:11px 16px;border-radius:8px;text-decoration:none;">WhatsApp Message</a>` : ""}
+            </div>
+
+            <div style="display:flex;gap:10px;overflow-x:auto;padding:12px 0;">
+              ${items.map(item => {
+                const product = currentProducts.find(p =>
+                  String(p.id) === String(item.product_id || item.id) ||
+                  p.name === item.name
+                );
+                const picture = item.image_url || product?.image_url || "";
+
+                return `
+                  <div style="display:flex;align-items:center;gap:10px;min-width:190px;padding:10px;border:1px solid #ddd;border-radius:10px;">
+                    ${picture
+                      ? `<img src="${escapeHtml(picture)}" style="width:65px;height:65px;object-fit:cover;border-radius:8px;">`
+                      : `<div style="width:65px;height:65px;background:#eee;display:grid;place-items:center;">🛍️</div>`}
+                    <div>
+                      <strong>${escapeHtml(item.name || product?.name || "Product")}</strong>
+                      <p>Qty: ${escapeHtml(item.quantity ?? item.qty ?? 1)}</p>
+                      <small>${Number(item.price || 0).toLocaleString("en-US")} د.ل</small>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+
+            <strong>Total: ${Number(order.total || 0).toLocaleString("en-US")} د.ل</strong>
+            <p>${escapeHtml(order.status || "New order")}</p>
+          </div>
+        `;
+      }).join("")
     : "<p>No customer orders yet.</p>";
 }
-
-$("refreshBtn").onclick = () => loadProducts().catch(e => message(e.message, true));
-$("refreshOrders").onclick = () => loadOrders().catch(e => message(e.message, true));
-
-checkSession();
-
