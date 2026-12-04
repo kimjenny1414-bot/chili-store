@@ -34,14 +34,9 @@
   height: auto;
   margin: 0 auto 25px;
   
-  filter: drop-shadow(0 0 18px #ffd45a);
-  animation: chiliFloat 3s ease-in-out infinite;
-}
-
-@keyframes chiliFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-9px); }
-}
+   filter: drop-shadow(0 0 18px #ffd45a);
+  transition: transform 0.3s ease;
+} 
 
 .hero .eyebrow {
   font-size: 15px;
