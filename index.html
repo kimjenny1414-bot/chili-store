@@ -15,7 +15,10 @@
   max-width: 760px;
   height: auto;
   margin: 20px auto;
-  animation: chiliFloat 3s ease-in-out infinite;
+  @keyframes chiliFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+  }
   filter: drop-shadow(0 0 14px gold);
 }
 
