@@ -4,8 +4,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#126fe5">
 <title>CHILI - Seller Applications</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f5f8fd;font-family:Arial,sans-serif;color:#14243a}
@@ -24,6 +28,7 @@ button{border:0;padding:11px 17px;border-radius:8px;color:white;font-weight:bold
 .muted{color:#718096}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -40,102 +45,129 @@ button{border:0;padding:11px 17px;border-radius:8px;color:white;font-weight:bold
 <script>
 const cfg = window.CHILI_CONFIG || {};
 
-const db = window.supabase.createClient(
-  cfg.supabaseUrl,
-  cfg.supabaseAnonKey
-);
+let db = null;
 
-async function loadApplications(){
+try {
+  if (!window.supabase || !cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+    throw new Error("Supabase configuration is missing. Check config.js.");
+  }
+
+  db = window.supabase.createClient(
+    cfg.supabaseUrl,
+    cfg.supabaseAnonKey
+  );
+
+} catch(error) {
+  document.getElementById("message").textContent = error.message;
+}
+
+async function loadApplications() {
   const message = document.getElementById("message");
   const container = document.getElementById("applications");
 
-  message.textContent = "Loading...";
+  if (!db) return;
+
+  message.textContent = "Loading applications...";
   container.innerHTML = "";
 
-  const {data:{user},error:authError} = await db.auth.getUser();
+  try {
+    const {data: sessionData, error: authError} =
+      await db.auth.getSession();
 
-  if(authError || !user){
-    message.textContent = "Please log in with your owner account.";
-    return;
-  }
+    if (authError) throw authError;
 
-  if(user.app_metadata?.role !== "admin"){
-    message.textContent = "Access denied. Owner account required.";
-    return;
-  }
-
-  const {data,error} = await db
-    .from("seller_profiles")
-    .select("*")
-    .order("created_at",{ascending:false});
-
-  if(error){
-    message.textContent = "Error: " + error.message;
-    return;
-  }
-
-  if(!data || data.length === 0){
-    message.textContent = "No seller applications yet.";
-    return;
-  }
-
-  message.textContent = data.length + " seller application(s)";
-
-  data.forEach(seller => {
-    const card = document.createElement("div");
-    card.className = "card";
-
-    const name = document.createElement("h3");
-    name.textContent = seller.store_name || "Unnamed Store";
-
-    const phone = document.createElement("p");
-    phone.textContent = "Phone: " + (seller.phone || "Not provided");
-
-    const status = document.createElement("p");
-    status.className = "status " + seller.status;
-    status.textContent = "Status: " + seller.status;
-
-    card.append(name,phone,status);
-
-    if(seller.status === "pending"){
-      const approve = document.createElement("button");
-      approve.className = "approve";
-      approve.textContent = "Approve";
-
-      approve.onclick = () => updateSeller(seller.id,"approved");
-
-      const reject = document.createElement("button");
-      reject.className = "reject";
-      reject.textContent = "Reject";
-
-      reject.onclick = () => updateSeller(seller.id,"rejected");
-
-      card.append(approve,reject);
+    if (!sessionData.session) {
+      message.textContent =
+        "Please sign in through your CHILI Owner Dashboard first.";
+      return;
     }
 
-    container.appendChild(card);
-  });
+    const {data, error} = await db
+      .from("seller_profiles")
+      .select("*")
+      .order("created_at", {ascending:false});
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      message.textContent = "No seller applications found.";
+      return;
+    }
+
+    message.textContent =
+      data.length + " seller application(s)";
+
+    data.forEach(seller => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const name = document.createElement("h3");
+      name.textContent =
+        seller.store_name || "Unnamed Store";
+
+      const phone = document.createElement("p");
+      phone.textContent =
+        "Phone: " + (seller.phone || "Not provided");
+
+      const status = document.createElement("p");
+      status.className =
+        "status " + (seller.status || "pending");
+
+      status.textContent =
+        "Status: " + (seller.status || "pending");
+
+      card.append(name, phone, status);
+
+      if (seller.status === "pending") {
+        const approve = document.createElement("button");
+        approve.className = "approve";
+        approve.textContent = "Approve";
+
+        approve.onclick = () =>
+          updateSeller(seller.id, "approved");
+
+        const reject = document.createElement("button");
+        reject.className = "reject";
+        reject.textContent = "Reject";
+
+        reject.onclick = () =>
+          updateSeller(seller.id, "rejected");
+
+        card.append(approve, reject);
+      }
+
+      container.appendChild(card);
+    });
+
+  } catch(error) {
+    message.textContent = "Error: " + error.message;
+  }
 }
 
-async function updateSeller(id,status){
-  if(!confirm("Are you sure you want to " + status + " this seller?")) return;
-
-  const {error} = await db
-    .from("seller_profiles")
-    .update({status:status})
-    .eq("id",id);
-
-  if(error){
-    alert("Update failed: " + error.message);
+async function updateSeller(id, status) {
+  if (!confirm("Are you sure you want to " + status + " this seller?")) {
     return;
   }
 
-  alert("Seller " + status + " successfully!");
-  loadApplications();
+  try {
+    const {error} = await db
+      .from("seller_profiles")
+      .update({status:status})
+      .eq("id",id);
+
+    if (error) throw error;
+
+    alert("Seller " + status + " successfully!");
+
+    loadApplications();
+
+  } catch(error) {
+    alert("Update failed: " + error.message);
+  }
 }
 
 loadApplications();
 </script>
+
 </body>
 </html>
-
