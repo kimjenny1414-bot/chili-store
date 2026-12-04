@@ -1,5 +1,5 @@
 
-const CACHE = "chili-store-v3";
+const CACHE = "chili-store-v4";
 
 const FILES = [
   "./",
