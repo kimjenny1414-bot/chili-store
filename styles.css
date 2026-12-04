@@ -33,7 +33,7 @@
   max-width: 760px;
   height: auto;
   margin: 0 auto 25px;
-  mix-blend-mode: multiply;
+  
   filter: drop-shadow(0 0 18px #ffd45a);
   animation: chiliFloat 3s ease-in-out infinite;
 }
