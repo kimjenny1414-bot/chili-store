@@ -1,1 +1,410 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#126fe5">
+  <title>CHILI Seller Account</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #f3f6fb;
+      color: #14243a;
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      max-width: 520px;
+      margin: 25px auto;
+    }
+    .card {
+      background: white;
+      padding: 22px;
+      margin-bottom: 18px;
+      border-radius: 14px;
+      box-shadow: 0 3px 15px #0000000d;
+    }
+    h1 { color: #126fe5; text-align: center; }
+    h2 { margin-top: 0; }
+    input {
+      width: 100%;
+      padding: 13px;
+      margin: 7px 0 14px;
+      border: 1px solid #ccd5e2;
+      border-radius: 8px;
+      font-size: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 8px;
+      background: #126fe5;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    button:disabled { opacity: .6; }
+    .secondary { background: #14243a; }
+    .message {
+      padding: 12px;
+      border-radius: 8px;
+      background: #eef4ff;
+      margin: 12px 0;
+      overflow-wrap: anywhere;
+    }
+    .hidden { display: none; }
+    .muted { color: #6b7b91; font-size: 14px; }
+    .item {
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+    }
+    a { color: #126fe5; }
+  </style>
+</head>
+
+<body>
+<div class="container">
+
+  <h1>CHILI SELLER</h1>
+  <p style="text-align:center">Create your seller account and grow your business.</p>
+
+  <div id="authArea">
+
+    <div class="card">
+      <h2>Register as a Seller</h2>
+
+      <form id="registerForm">
+        <label>Shop name</label>
+        <input id="storeName" required placeholder="Your shop name">
+
+        <label>Phone number</label>
+        <input id="phone" required placeholder="Your phone number">
+
+        <label>Email address</label>
+        <input id="registerEmail" type="email" required placeholder="Email">
+
+        <label>Password</label>
+        <input id="registerPassword" type="password" required minlength="6" placeholder="At least 6 characters">
+
+        <button id="registerButton" type="submit">Create Seller Account</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Seller Login</h2>
+
+      <form id="loginForm">
+        <label>Email address</label>
+        <input id="loginEmail" type="email" required placeholder="Email">
+
+        <label>Password</label>
+        <input id="loginPassword" type="password" required placeholder="Password">
+
+        <button type="submit">Login</button>
+      </form>
+    </div>
+
+  </div>
+
+  <div id="dashboard" class="hidden">
+
+    <div class="card">
+      <h2>Seller Dashboard</h2>
+      <p id="sellerName"></p>
+      <div id="sellerStatus" class="message"></div>
+      <button id="logoutButton" class="secondary">Logout</button>
+    </div>
+
+    <div id="sellerDetails" class="hidden">
+
+      <div class="card">
+        <h2>Your Earnings</h2>
+        <p>Sales: <strong id="salesTotal">0</strong></p>
+        <p>CHILI commission (10%): <strong id="commissionTotal">0</strong></p>
+        <p>Your share (90%): <strong id="sellerTotal">0</strong></p>
+        <p class="muted">These figures are based on recorded seller orders. Payouts are not automatic.</p>
+      </div>
+
+      <div class="card">
+        <h2>Your Products</h2>
+        <div id="productsList">Loading products...</div>
+      </div>
+
+      <div class="card">
+        <h2>Your Commissions</h2>
+        <div id="commissionList">Loading commissions...</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="message" class="message hidden"></div>
+
+  <p style="text-align:center">
+    <a href="index.html">Back to CHILI Shop</a>
+  </p>
+
+</div>
+
+<script>
+const cfg = window.CHILI_CONFIG || {};
+
+const db = window.supabase.createClient(
+  cfg.supabaseUrl,
+  cfg.supabaseAnonKey
+);
+
+const SELLER_REDIRECT_URL =
+  "https://kimjenny1414-bot.github.io/chili-store/seller.html";
+
+const $ = id => document.getElementById(id);
+
+function message(text) {
+  $("message").textContent = text;
+  $("message").classList.remove("hidden");
+}
+
+function clearMessage() {
+  $("message").textContent = "";
+  $("message").classList.add("hidden");
+}
+
+$("registerForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  clearMessage();
+
+  const store = $("storeName").value.trim();
+  const phone = $("phone").value.trim();
+  const email = $("registerEmail").value.trim();
+  const password = $("registerPassword").value;
+
+  $("registerButton").disabled = true;
+
+  try {
+    const { data, error } = await db.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: SELLER_REDIRECT_URL,
+        data: {
+          store_name: store,
+          phone: phone
+        }
+      }
+    });
+
+    if (error) throw error;
+
+    if (!data.session) {
+      message("Your account registration was received. Please check your email and confirm your account. Then return here and log in.");
+      return;
+    }
+
+    await checkSeller();
+    message("Your seller account has been created. It is waiting for CHILI approval.");
+
+  } catch (error) {
+    message(error.message);
+  } finally {
+    $("registerButton").disabled = false;
+  }
+});
+
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  clearMessage();
+
+  const email = $("loginEmail").value.trim();
+  const password = $("loginPassword").value;
+
+  try {
+    const { error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    await checkSeller();
+
+  } catch (error) {
+    message(error.message);
+  }
+});
+
+async function checkSeller() {
+  clearMessage();
+
+  const { data: userData, error: userError } =
+    await db.auth.getUser();
+
+  if (userError || !userData.user) {
+    $("authArea").classList.remove("hidden");
+    $("dashboard").classList.add("hidden");
+    return;
+  }
+
+  const user = userData.user;
+
+  let { data: profile, error } = await db
+    .from("seller_profiles")
+    .select("store_name, phone, status")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  // Create the seller profile after email confirmation
+  // and login, if it was not created during registration.
+  if (!profile) {
+    const store = user.user_metadata?.store_name;
+    const phone = user.user_metadata?.phone || "";
+
+    if (!store) {
+      throw new Error("Seller details were not found. Please contact CHILI support.");
+    }
+
+    const result = await db
+      .from("seller_profiles")
+      .insert({
+        id: user.id,
+        store_name: store,
+        phone: phone,
+        status: "pending"
+      })
+      .select("store_name, phone, status")
+      .single();
+
+    if (result.error) throw result.error;
+
+    profile = result.data;
+  }
+
+  $("authArea").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+  $("sellerName").textContent = "Shop: " + profile.store_name;
+
+  const status = profile.status;
+
+  $("sellerStatus").textContent =
+    status === "approved"
+      ? "Approved! You can now sell on CHILI."
+      : status === "rejected"
+        ? "Your seller application was rejected. Please contact CHILI."
+        : "Your application is pending approval by CHILI.";
+
+  $("sellerDetails").classList.toggle(
+    "hidden",
+    status !== "approved"
+  );
+
+  if (status === "approved") {
+    await loadSellerData(user.id);
+  }
+}
+
+async function loadSellerData(userId) {
+  const { data: products, error: productError } = await db
+    .from("products")
+    .select("name, price, stock, approval_status")
+    .eq("seller_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (productError) {
+    $("productsList").textContent = productError.message;
+  } else if (!products.length) {
+    $("productsList").textContent = "You have not uploaded any products yet.";
+  } else {
+    $("productsList").innerHTML = products.map(product => `
+      <div class="item">
+        <strong>${escapeHTML(product.name)}</strong><br>
+        Price: ${Number(product.price).toFixed(2)}<br>
+        Stock: ${product.stock}<br>
+        Approval: ${escapeHTML(product.approval_status)}
+      </div>
+    `).join("");
+  }
+
+  const { data: commissions, error: commissionError } = await db
+    .from("seller_commissions")
+    .select("sale_amount, commission_amount, seller_amount, status")
+    .eq("seller_id", userId);
+
+  if (commissionError) {
+    $("commissionList").textContent = commissionError.message;
+    return;
+  }
+
+  const rows = commissions || [];
+
+  const sales = rows.reduce((sum, row) => sum + Number(row.sale_amount), 0);
+  const commission = rows.reduce((sum, row) => sum + Number(row.commission_amount), 0);
+  const sellerShare = rows.reduce((sum, row) => sum + Number(row.seller_amount), 0);
+
+  $("salesTotal").textContent = sales.toFixed(2);
+  $("commissionTotal").textContent = commission.toFixed(2);
+  $("sellerTotal").textContent = sellerShare.toFixed(2);
+
+  $("commissionList").innerHTML = rows.length
+    ? rows.map(row => `
+      <div class="item">
+        Sale: ${Number(row.sale_amount).toFixed(2)}<br>
+        Commission: ${Number(row.commission_amount).toFixed(2)}<br>
+        Your share: ${Number(row.seller_amount).toFixed(2)}<br>
+        Status: ${escapeHTML(row.status)}
+      </div>
+    `).join("")
+    : "No commissions recorded yet.";
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+$("logoutButton").addEventListener("click", async () => {
+  await db.auth.signOut();
+  $("dashboard").classList.add("hidden");
+  $("sellerDetails").classList.add("hidden");
+  $("authArea").classList.remove("hidden");
+  clearMessage();
+});
+
+async function start() {
+  try {
+    const { data } = await db.auth.getSession();
+
+    if (data.session) {
+      await checkSeller();
+    }
+  } catch (error) {
+    message(error.message);
+  }
+}
+
+db.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_IN" && session) {
+    checkSeller().catch(error => message(error.message));
+  }
+});
+
+start();
+</script>
+
+</body>
+</html>
+
