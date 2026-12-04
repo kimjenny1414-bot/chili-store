@@ -1,1 +1,112 @@
 *{box-sizing:border-box} :root{--blue:#126fe5;--blue2:#0758c6;--ink:#14243a;--muted:#6b7b91;--bg:#f5f8fd}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:82px}.topbar{height:66px;background:white;display:flex;align-items:center;justify-content:space-between;padding:0 max(20px,calc((100% - 1050px)/2));box-shadow:0 2px 14px #102b5010;position:sticky;top:0;z-index:5}.brand{text-decoration:none;font-size:25px;font-weight:900;letter-spacing:1px;color:var(--blue)}.flame{font-size:22px}.cart-button,.install{border:0;border-radius:12px;padding:10px 14px;background:#eaf3ff;color:var(--blue);font-weight:800;font-size:15px}.install{margin-left:auto;margin-right:10px}.hidden{display:none!important}.hero{background:linear-gradient(120deg,#126fe5,#0649ad);color:white;padding:48px max(22px,calc((100% - 1000px)/2)) 42px}.eyebrow{font-size:11px;letter-spacing:2px;font-weight:800;opacity:.8}.hero h1{font-size:clamp(38px,7vw,64px);line-height:1.02;margin:10px 0}.hero>p:not(.eyebrow){color:#e1edff}.search{display:flex;align-items:center;gap:10px;background:white;color:#6b7b91;border-radius:13px;padding:0 15px;max-width:520px;margin-top:25px}.search span{font-size:27px}.search input{width:100%;border:0;outline:0;padding:16px 0;font-size:15px}.section{max-width:1050px;margin:30px auto;padding:0 20px}.section-heading{display:flex;align-items:center;justify-content:space-between}.section h2{font-size:21px;margin:0 0 16px}.muted{color:var(--muted);font-size:13px}.categories{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.category{background:white;border:1px solid #e8eef7;border-radius:15px;padding:17px 8px;text-align:center;color:var(--ink);font-weight:700;cursor:pointer}.category span{display:block;font-size:27px;margin-bottom:6px}.category.selected{border-color:var(--blue);background:#edf5ff;color:var(--blue)}.products{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.product{background:white;border:1px solid #e9eef5;border-radius:17px;overflow:hidden}.product-art{height:150px;display:grid;place-items:center;background:linear-gradient(145deg,#eaf3ff,#f7faff);font-size:60px}.product-info{padding:14px}.product-info h3{font-size:15px;margin:0 0 6px}.product-info p{font-size:12px;color:var(--muted);margin:0 0 12px}.product-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}.price{font-weight:900;color:var(--blue)}.add{border:0;border-radius:10px;background:var(--blue);color:white;padding:9px 12px;font-weight:800;cursor:pointer}.add:active,.primary:active{transform:scale(.98)}.empty{text-align:center;color:var(--muted);padding:28px}.about{background:#eaf3ff;border-radius:18px;padding:22px}.about p{color:#526781;margin-bottom:0}.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:white;box-shadow:0 -3px 18px #102b5012;display:flex;justify-content:space-around;padding:9px 8px calc(9px + env(safe-area-inset-bottom));z-index:6}.bottom-nav a,.bottom-nav button{border:0;background:none;text-decoration:none;color:#8290a3;font-size:20px;display:flex;flex-direction:column;align-items:center;gap:2px}.bottom-nav small{font-size:10px}.bottom-nav .active{color:var(--blue)}footer{text-align:center;color:#8794a6;font-size:12px;padding:22px}.dialog-head{display:flex;justify-content:space-between;align-items:center}.dialog-head h2{margin:0}.icon-button{border:0;background:#eef3fa;border-radius:9px;padding:8px}dialog{border:0;border-radius:20px;padding:23px;width:min(92vw,460px);max-height:85vh;box-shadow:0 20px 70px #061a3b55}dialog::backdrop{background:#061a3b88}.cart-row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #edf1f6}.cart-row small{display:block;color:var(--muted)}.qty{display:flex;align-items:center;gap:8px}.qty button{border:0;background:#edf4ff;color:var(--blue);border-radius:7px;width:27px;height:27px}.cart-total{display:flex;justify-content:space-between;padding:18px 0;font-size:18px}.cart-total strong{color:var(--blue)}.checkout{display:grid;gap:10px}.checkout h3{margin:8px 0 0}.checkout input,.checkout textarea{width:100%;border:1px solid #dce5f0;border-radius:10px;padding:12px;font:inherit}.checkout textarea{min-height:75px;resize:vertical}.primary{border:0;border-radius:11px;background:var(--blue);color:white;padding:13px;font-weight:800;font-size:15px}.fine-print{font-size:11px;color:var(--muted);line-height:1.5}.success-mark{width:48px;height:48px;border-radius:50%;background:#e5f8ee;color:#159653;display:grid;place-items:center;font-size:26px;font-weight:900;margin:10px auto}.success-mark~h2,.success-mark~p{text-align:center}.success-mark~.primary{width:100%;margin-top:10px}@media(min-width:760px){.products{grid-template-columns:repeat(4,1fr)}.product-art{height:175px}}@media(max-width:420px){.categories{grid-template-columns:repeat(2,1fr)}.products{grid-template-columns:repeat(2,1fr);gap:10px}.product-art{height:118px;font-size:48px}.product-info{padding:11px}.product-info h3{font-size:13px}.add{padding:8px;font-size:11px}.price{font-size:13px}}
+/* CHILI PREMIUM BLUE & GOLD HOMEPAGE */
+
+.topbar {
+  background: linear-gradient(120deg, #0755c8, #0878f5);
+  box-shadow: 0 4px 18px #001c5540;
+}
+
+.brand {
+  color: #ffd66b;
+}
+
+.cart-button {
+  background: #ffffff;
+  color: #0758c6;
+  border-radius: 16px;
+}
+
+.hero {
+  background:
+    radial-gradient(ellipse at 50% 25%, #176ee9 0%, transparent 65%),
+    linear-gradient(145deg, #003c9e, #0877f5 55%, #0345a9);
+  color: white;
+  text-align: center;
+  padding: 22px 20px 55px;
+  position: relative;
+  overflow: hidden;
+}
+
+.chili-logo {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  height: auto;
+  margin: 0 auto 25px;
+  mix-blend-mode: multiply;
+  filter: drop-shadow(0 0 18px #ffd45a);
+  animation: chiliFloat 3s ease-in-out infinite;
+}
+
+@keyframes chiliFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+.hero .eyebrow {
+  font-size: 15px;
+  letter-spacing: 4px;
+  color: #ffffff;
+  opacity: 1;
+}
+
+.hero h1 {
+  font-size: clamp(42px, 9vw, 72px);
+  line-height: 1.05;
+  margin: 18px 0;
+  font-weight: 900;
+}
+
+.hero > p:not(.eyebrow) {
+  font-size: 18px;
+  color: #ffffff;
+}
+
+.search {
+  max-width: 650px;
+  margin: 30px auto 0;
+  border-radius: 22px;
+  padding: 0 20px;
+  box-shadow: 0 8px 25px #002c7540;
+}
+
+.search input {
+  padding: 20px 0;
+  font-size: 17px;
+}
+
+.section {
+  margin-top: 35px;
+}
+
+.section h2 {
+  font-size: 27px;
+  font-weight: 900;
+}
+
+.category {
+  border-radius: 18px;
+  padding: 23px 10px;
+  box-shadow: 0 5px 18px #14243a0b;
+}
+
+.bottom-nav {
+  padding-top: 13px;
+  background: #ffffff;
+  box-shadow: 0 -5px 20px #001c5515;
+}
+
+.bottom-nav a,
+.bottom-nav button {
+  font-size: 23px;
+}
+
+.bottom-nav small {
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chili-logo {
+    animation: none;
+  }
+}
