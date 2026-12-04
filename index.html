@@ -8,7 +8,22 @@
   <title>CHILI — Online Store</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css"><style>
+.chili-logo {
+  display: block;
+  width: 100%;
+  max-width: 430px;
+  height: auto;
+  margin: 20px auto;
+  animation: chiliFloat 3s ease-in-out infinite;
+  filter: drop-shadow(0 0 14px gold);
+}
+
+@keyframes chiliFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-14px); }
+}
+  </style>
 </head>
   
 <body>
