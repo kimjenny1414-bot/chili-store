@@ -1,1 +1,141 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHILI - Seller Applications</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f8fd;font-family:Arial,sans-serif;color:#14243a}
+header{background:#126fe5;color:white;padding:20px}
+header h2{margin:0}
+main{max-width:900px;margin:25px auto;padding:15px}
+.card{background:white;padding:18px;border-radius:14px;margin:14px 0;box-shadow:0 2px 10px #0001}
+button{border:0;padding:11px 17px;border-radius:8px;color:white;font-weight:bold;margin:5px;cursor:pointer}
+.approve{background:#159447}
+.reject{background:#dc3545}
+.refresh{background:#126fe5}
+.status{font-weight:bold}
+.pending{color:#d18b00}
+.approved{color:#159447}
+.rejected{color:#dc3545}
+.muted{color:#718096}
+</style>
+</head>
+<body>
+
+<header>
+<h2>CHILI - Seller Applications</h2>
+<p>Manage seller registration requests</p>
+</header>
+
+<main>
+<button class="refresh" onclick="loadApplications()">Refresh Applications</button>
+<p id="message" class="muted">Loading applications...</p>
+<div id="applications"></div>
+</main>
+
+<script>
+const cfg = window.CHILI_CONFIG || {};
+
+const db = window.supabase.createClient(
+  cfg.supabaseUrl,
+  cfg.supabaseAnonKey
+);
+
+async function loadApplications(){
+  const message = document.getElementById("message");
+  const container = document.getElementById("applications");
+
+  message.textContent = "Loading...";
+  container.innerHTML = "";
+
+  const {data:{user},error:authError} = await db.auth.getUser();
+
+  if(authError || !user){
+    message.textContent = "Please log in with your owner account.";
+    return;
+  }
+
+  if(user.app_metadata?.role !== "admin"){
+    message.textContent = "Access denied. Owner account required.";
+    return;
+  }
+
+  const {data,error} = await db
+    .from("seller_profiles")
+    .select("*")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    message.textContent = "Error: " + error.message;
+    return;
+  }
+
+  if(!data || data.length === 0){
+    message.textContent = "No seller applications yet.";
+    return;
+  }
+
+  message.textContent = data.length + " seller application(s)";
+
+  data.forEach(seller => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const name = document.createElement("h3");
+    name.textContent = seller.store_name || "Unnamed Store";
+
+    const phone = document.createElement("p");
+    phone.textContent = "Phone: " + (seller.phone || "Not provided");
+
+    const status = document.createElement("p");
+    status.className = "status " + seller.status;
+    status.textContent = "Status: " + seller.status;
+
+    card.append(name,phone,status);
+
+    if(seller.status === "pending"){
+      const approve = document.createElement("button");
+      approve.className = "approve";
+      approve.textContent = "Approve";
+
+      approve.onclick = () => updateSeller(seller.id,"approved");
+
+      const reject = document.createElement("button");
+      reject.className = "reject";
+      reject.textContent = "Reject";
+
+      reject.onclick = () => updateSeller(seller.id,"rejected");
+
+      card.append(approve,reject);
+    }
+
+    container.appendChild(card);
+  });
+}
+
+async function updateSeller(id,status){
+  if(!confirm("Are you sure you want to " + status + " this seller?")) return;
+
+  const {error} = await db
+    .from("seller_profiles")
+    .update({status:status})
+    .eq("id",id);
+
+  if(error){
+    alert("Update failed: " + error.message);
+    return;
+  }
+
+  alert("Seller " + status + " successfully!");
+  loadApplications();
+}
+
+loadApplications();
+</script>
+</body>
+</html>
+
