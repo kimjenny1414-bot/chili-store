@@ -103,18 +103,20 @@ async function loadProducts() {
   currentProducts = data || [];
   $("productCount").textContent = currentProducts.length;
 
-  currentProducts.map(p => `
-  <div class="admin-product" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-    ${p.image_url
-      ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" style="width:75px;height:75px;object-fit:cover;border-radius:10px;">`
-      : `<div style="width:75px;height:75px;background:#eee;border-radius:10px;display:grid;place-items:center;">🛍️</div>`}
-    <strong>${escapeHtml(p.name)}</strong>
-    <span>${Number(p.price).toLocaleString("en-US")} د.ل</span>
-    <span>Stock: ${Number(p.stock || 0)}</span>
-    <button type="button" data-edit="${escapeHtml(p.id)}">Edit</button>
-    <button type="button" data-delete="${escapeHtml(p.id)}">Delete</button>
-  </div>
-`)
+    $("adminProducts").innerHTML = currentProducts.length
+    ? currentProducts.map(p => `
+      <div class="admin-product" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        ${p.image_url
+          ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" style="width:75px;height:75px;object-fit:cover;border-radius:10px;">`
+          : `<div style="width:75px;height:75px;background:#eee;border-radius:10px;display:grid;place-items:center;">🛍️</div>`}
+        <strong>${escapeHtml(p.name)}</strong>
+        <span>${Number(p.price).toLocaleString("en-US")} د.ل</span>
+        <span>Stock: ${Number(p.stock || 0)}</span>
+        <button type="button" data-edit="${escapeHtml(p.id)}">Edit</button>
+        <button type="button" data-delete="${escapeHtml(p.id)}">Delete</button>
+      </div>
+    `).join("")
+    : "<p>No products yet.</p>";
 
   document.querySelectorAll("[data-edit]").forEach(button => {
     button.onclick = () => editProduct(button.dataset.edit);
