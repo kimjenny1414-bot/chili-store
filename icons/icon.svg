@@ -1,6 +1,27 @@
-
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="110" fill="#e63946"/>
-  <text x="256" y="320" text-anchor="middle" font-family="Arial" font-size="230" font-weight="bold" fill="#ffffff">C</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="blue" x2="1" y2="1">
+      <stop stop-color="#126fe5"/>
+      <stop offset="1" stop-color="#062c80"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff0a3"/>
+      <stop offset="1" stop-color="#d99a16"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#blue)"/>
+  <path d="M21 25v-5a11 11 0 0 1 22 0v5"
+        fill="none" stroke="url(#gold)" stroke-width="4"
+        stroke-linecap="round"/>
+  <path d="M14 25h36l-3 29H17z"
+        fill="url(#gold)" stroke="#fff0a3" stroke-width="1.5"
+        stroke-linejoin="round"/>
+  <path d="M22 35h20l-2 12H24z"
+        fill="none" stroke="#ffffff" stroke-width="2.5"
+        stroke-linejoin="round"/>
+  <path d="M22 40h19M28 35l1 12M36 35l-1 12"
+        stroke="#ffffff" stroke-width="2"/>
+  <circle cx="26" cy="51" r="2" fill="#fff"/>
+  <circle cx="39" cy="51" r="2" fill="#fff"/>
 </svg>
 
