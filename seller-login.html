@@ -2,176 +2,126 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#126fe5">
-  <title>CHILI Seller Account</title>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
-
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      padding: 20px;
-      background: #f3f6fb;
-      color: #14243a;
-      font-family: Arial, sans-serif;
-    }
-
-    .container {
-      max-width: 520px;
-      margin: 25px auto;
-    }
-
-    .card {
-      background: white;
-      padding: 22px;
-      margin-bottom: 18px;
-      border-radius: 14px;
-      box-shadow: 0 3px 15px #0000000d;
-    }
-
-    h1 { color: #126fe5; text-align: center; }
-    h2 { margin-top: 0; }
-
-    input {
-      width: 100%;
-      padding: 13px;
-      margin: 7px 0 14px;
-      border: 1px solid #ccd5e2;
-      border-radius: 8px;
-      font-size: 16px;
-    }
-
-    button {
-      width: 100%;
-      padding: 14px;
-      border: 0;
-      border-radius: 8px;
-      background: #126fe5;
-      color: white;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 8px;
-    }
-
-    button:disabled { opacity: .6; }
-    .secondary { background: #14243a; }
-
-    .message {
-      padding: 12px;
-      border-radius: 8px;
-      background: #eef4ff;
-      margin: 12px 0;
-      overflow-wrap: anywhere;
-    }
-
-    .hidden { display: none; }
-    .muted { color: #6b7b91; font-size: 14px; }
-
-    .item {
-      padding: 12px 0;
-      border-bottom: 1px solid #eee;
-    }
-
-    a { color: #126fe5; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#126fe5">
+<title>CHILI Seller Account</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#f3f6fb;color:#14243a;font-family:Arial,sans-serif}
+.container{max-width:520px;margin:25px auto}
+.card{background:white;padding:22px;margin-bottom:18px;border-radius:14px;box-shadow:0 3px 15px #0000000d}
+h1{color:#126fe5;text-align:center}
+h2{margin-top:0}
+input,textarea,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #ccd5e2;border-radius:8px;font-size:16px;background:white}
+textarea{min-height:90px}
+button{width:100%;padding:14px;border:0;border-radius:8px;background:#126fe5;color:white;font-size:16px;font-weight:bold;cursor:pointer;margin-top:8px}
+button:disabled{opacity:.6}
+.secondary{background:#14243a}
+.message{padding:12px;border-radius:8px;background:#eef4ff;margin:12px 0;overflow-wrap:anywhere}
+.hidden{display:none}
+.muted{color:#6b7b91;font-size:14px}
+.item{padding:12px 0;border-bottom:1px solid #eee}
+a{color:#126fe5}
+</style>
 </head>
-
 <body>
 <div class="container">
 
-  <h1>CHILI SELLER</h1>
-  <p style="text-align:center">
-    Create your seller account and grow your business.
-  </p>
+<h1>CHILI SELLER</h1>
+<p style="text-align:center">Manage your shop and sell on CHILI.</p>
 
-  <div id="authArea">
-
-    <div class="card">
-      <h2>Register as a Seller</h2>
-
-      <form id="registerForm">
-        <label>Shop name</label>
-        <input id="storeName" required placeholder="Your shop name">
-
-        <label>Phone number</label>
-        <input id="phone" required placeholder="Your phone number">
-
-        <label>Email address</label>
-        <input id="registerEmail" type="email" required placeholder="Email">
-
-        <label>Password</label>
-        <input id="registerPassword" type="password"
-          required minlength="6" placeholder="At least 6 characters">
-
-        <button id="registerButton" type="submit">
-          Create Seller Account
-        </button>
-      </form>
-    </div>
-
-    <div class="card">
-      <h2>Seller Login</h2>
-
-      <form id="loginForm">
-        <label>Email address</label>
-        <input id="loginEmail" type="email" required placeholder="Email">
-
-        <label>Password</label>
-        <input id="loginPassword" type="password" required placeholder="Password">
-
-        <button id="loginButton" type="submit">Login</button>
-      </form>
-    </div>
-
+<div id="authArea">
+  <div class="card">
+    <h2>Register as a Seller</h2>
+    <form id="registerForm">
+      <label>Shop name</label>
+      <input id="storeName" required placeholder="Your shop name">
+      <label>Phone number</label>
+      <input id="phone" required placeholder="Your phone number">
+      <label>Email address</label>
+      <input id="registerEmail" type="email" required placeholder="Email">
+      <label>Password</label>
+      <input id="registerPassword" type="password" required minlength="6" placeholder="At least 6 characters">
+      <button id="registerButton" type="submit">Create Seller Account</button>
+    </form>
   </div>
 
-  <div id="dashboard" class="hidden">
+  <div class="card">
+    <h2>Seller Login</h2>
+    <form id="loginForm">
+      <label>Email address</label>
+      <input id="loginEmail" type="email" required placeholder="Email">
+      <label>Password</label>
+      <input id="loginPassword" type="password" required placeholder="Password">
+      <button id="loginButton" type="submit">Login</button>
+    </form>
+  </div>
+</div>
 
-    <div class="card">
-      <h2>Seller Dashboard</h2>
-      <p id="sellerName"></p>
-      <div id="sellerStatus" class="message"></div>
-      <button id="logoutButton" class="secondary">Logout</button>
-    </div>
-
-    <div id="sellerDetails" class="hidden">
-
-      <div class="card">
-        <h2>Your Earnings</h2>
-        <p>Sales: <strong id="salesTotal">0</strong></p>
-        <p>CHILI commission (10%): <strong id="commissionTotal">0</strong></p>
-        <p>Your share (90%): <strong id="sellerTotal">0</strong></p>
-        <p class="muted">
-          These figures are based on recorded seller orders.
-          Payouts are not automatic.
-        </p>
-      </div>
-
-      <div class="card">
-        <h2>Your Products</h2>
-        <div id="productsList">Loading products...</div>
-      </div>
-
-      <div class="card">
-        <h2>Your Commissions</h2>
-        <div id="commissionList">Loading commissions...</div>
-      </div>
-
-    </div>
+<div id="dashboard" class="hidden">
+  <div class="card">
+    <h2>Seller Dashboard</h2>
+    <p id="sellerName"></p>
+    <div id="sellerStatus" class="message"></div>
+    <button id="logoutButton" class="secondary">Logout</button>
   </div>
 
-  <div id="message" class="message hidden"></div>
+  <div id="sellerDetails" class="hidden">
 
-  <p style="text-align:center">
-    <a href="index.html">Back to CHILI Shop</a>
-  </p>
+    <div class="card">
+      <h2>Upload New Product</h2>
+      <p class="muted">Your product will be reviewed by CHILI before it appears in the shop.</p>
 
+      <form id="productForm">
+        <label>Product name</label>
+        <input id="productName" required maxlength="100" placeholder="Enter product name">
+
+        <label>Description</label>
+        <textarea id="productDescription" required placeholder="Describe your product"></textarea>
+
+        <label>Category</label>
+        <input id="productCategory" required placeholder="Example: Electronics, Fashion, Food">
+
+        <label>Price</label>
+        <input id="productPrice" type="number" required min="0.01" step="0.01" placeholder="Enter price">
+
+        <label>Stock quantity</label>
+        <input id="productStock" type="number" required min="0" step="1" placeholder="Available quantity">
+
+        <label>Product photo</label>
+        <input id="productImage" type="file" accept="image/*" required>
+
+        <button id="uploadButton" type="submit">Submit Product for Approval</button>
+      </form>
+      <div id="uploadMessage" class="message hidden"></div>
+    </div>
+
+    <div class="card">
+      <h2>Your Earnings</h2>
+      <p>Sales: <strong id="salesTotal">0</strong></p>
+      <p>CHILI commission (10%): <strong id="commissionTotal">0</strong></p>
+      <p>Your share (90%): <strong id="sellerTotal">0</strong></p>
+      <p class="muted">Based on recorded seller commissions. Payouts are not automatic.</p>
+    </div>
+
+    <div class="card">
+      <h2>Your Products</h2>
+      <div id="productsList">Loading products...</div>
+    </div>
+
+    <div class="card">
+      <h2>Your Commissions</h2>
+      <div id="commissionList">Loading commissions...</div>
+    </div>
+  </div>
+</div>
+
+<div id="message" class="message hidden"></div>
+
+<p style="text-align:center"><a href="index.html">Back to CHILI Shop</a></p>
 </div>
 
 <script>
@@ -179,9 +129,9 @@ const cfg = window.CHILI_CONFIG || {};
 
 if (!window.supabase || !cfg.supabaseUrl || !cfg.supabaseAnonKey) {
   document.getElementById("message").textContent =
-    "Supabase configuration is missing. Please check config.js.";
+    "Supabase configuration is missing. Check config.js.";
   document.getElementById("message").classList.remove("hidden");
-  throw new Error("Supabase configuration is missing.");
+  throw new Error("Supabase configuration missing");
 }
 
 const db = window.supabase.createClient(
@@ -208,38 +158,30 @@ $("registerForm").addEventListener("submit", async event => {
   event.preventDefault();
   clearMessage();
 
-  const store = $("storeName").value.trim();
-  const phone = $("phone").value.trim();
-  const email = $("registerEmail").value.trim();
-  const password = $("registerPassword").value;
-
   $("registerButton").disabled = true;
 
   try {
-    const { data, error } = await db.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: SELLER_REDIRECT_URL,
-        data: {
-          store_name: store,
-          phone: phone
+    const {data,error} = await db.auth.signUp({
+      email:$("registerEmail").value.trim(),
+      password:$("registerPassword").value,
+      options:{
+        emailRedirectTo:SELLER_REDIRECT_URL,
+        data:{
+          store_name:$("storeName").value.trim(),
+          phone:$("phone").value.trim()
         }
       }
     });
 
-    if (error) throw error;
+    if(error) throw error;
 
-    if (!data.session) {
-      message(
-        "Registration received. Please check your email, confirm your account, and then return here to log in."
-      );
+    if(!data.session) {
+      message("Registration received. Check your email and confirm your account, then log in.");
       return;
     }
 
     await checkSeller();
-
-  } catch (error) {
+  } catch(error) {
     message(error.message);
   } finally {
     $("registerButton").disabled = false;
@@ -249,23 +191,17 @@ $("registerForm").addEventListener("submit", async event => {
 $("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
   clearMessage();
-
-  const email = $("loginEmail").value.trim();
-  const password = $("loginPassword").value;
-
   $("loginButton").disabled = true;
 
   try {
-    const { error } = await db.auth.signInWithPassword({
-      email,
-      password
+    const {error} = await db.auth.signInWithPassword({
+      email:$("loginEmail").value.trim(),
+      password:$("loginPassword").value
     });
 
-    if (error) throw error;
-
+    if(error) throw error;
     await checkSeller();
-
-  } catch (error) {
+  } catch(error) {
     message(error.message);
   } finally {
     $("loginButton").disabled = false;
@@ -275,12 +211,10 @@ $("loginForm").addEventListener("submit", async event => {
 async function checkSeller() {
   clearMessage();
 
-  const { data: userData, error: userError } =
-    await db.auth.getUser();
+  const {data:userData,error:userError} = await db.auth.getUser();
+  if(userError) throw userError;
 
-  if (userError) throw userError;
-
-  if (!userData.user) {
+  if(!userData.user) {
     $("authArea").classList.remove("hidden");
     $("dashboard").classList.add("hidden");
     return;
@@ -288,77 +222,163 @@ async function checkSeller() {
 
   const user = userData.user;
 
-  let { data: profile, error } = await db
+  let {data:profile,error} = await db
     .from("seller_profiles")
-    .select("store_name, phone, status")
-    .eq("id", user.id)
+    .select("store_name,phone,status")
+    .eq("id",user.id)
     .maybeSingle();
 
-  if (error) throw error;
+  if(error) throw error;
 
-  if (!profile) {
+  if(!profile) {
     const store = user.user_metadata?.store_name;
     const phone = user.user_metadata?.phone || "";
 
-    if (!store) {
-      throw new Error(
-        "Seller details were not found. Please contact CHILI support."
-      );
+    if(!store) {
+      throw new Error("Seller details were not found. Please contact CHILI support.");
     }
 
     const result = await db
       .from("seller_profiles")
       .insert({
-        id: user.id,
-        store_name: store,
-        phone: phone,
-        status: "pending"
+        id:user.id,
+        store_name:store,
+        phone:phone,
+        status:"pending"
       })
-      .select("store_name, phone, status")
+      .select("store_name,phone,status")
       .single();
 
-    if (result.error) throw result.error;
-
+    if(result.error) throw result.error;
     profile = result.data;
   }
 
   $("authArea").classList.add("hidden");
   $("dashboard").classList.remove("hidden");
-
-  $("sellerName").textContent =
-    "Shop: " + profile.store_name;
-
-  const status = profile.status;
+  $("sellerName").textContent = "Shop: " + profile.store_name;
 
   $("sellerStatus").textContent =
-    status === "approved"
+    profile.status === "approved"
       ? "Approved! You can now sell on CHILI."
-      : status === "rejected"
+      : profile.status === "rejected"
         ? "Your seller application was rejected. Please contact CHILI."
         : "Your application is pending approval by CHILI.";
 
-  $("sellerDetails").classList.toggle(
-    "hidden",
-    status !== "approved"
-  );
+  $("sellerDetails").classList.toggle("hidden",profile.status !== "approved");
 
-  if (status === "approved") {
+  if(profile.status === "approved") {
     await loadSellerData(user.id);
   }
 }
 
-async function loadSellerData(userId) {
-  const { data: products, error: productError } = await db
-    .from("products")
-    .select("name, price, stock, approval_status")
-    .eq("seller_id", userId)
-    .order("created_at", { ascending: false });
+$("productForm").addEventListener("submit", async event => {
+  event.preventDefault();
 
-  if (productError) {
+  const uploadMessage = $("uploadMessage");
+  const button = $("uploadButton");
+  const file = $("productImage").files[0];
+
+  uploadMessage.classList.remove("hidden");
+
+  if(!file) {
+    uploadMessage.textContent = "Please select a product photo.";
+    return;
+  }
+
+  if(!file.type.startsWith("image/")) {
+    uploadMessage.textContent = "Please select a valid image.";
+    return;
+  }
+
+  if(file.size > 5 * 1024 * 1024) {
+    uploadMessage.textContent = "Image must be 5 MB or smaller.";
+    return;
+  }
+
+  button.disabled = true;
+  uploadMessage.textContent = "Uploading product photo...";
+
+  let uploadedPath = null;
+
+  try {
+    const {data:userData,error:userError} = await db.auth.getUser();
+    if(userError) throw userError;
+    if(!userData.user) throw new Error("Please log in again.");
+
+    const user = userData.user;
+
+    const {data:profile,error:profileError} = await db
+      .from("seller_profiles")
+      .select("status")
+      .eq("id",user.id)
+      .single();
+
+    if(profileError) throw profileError;
+    if(profile.status !== "approved") {
+      throw new Error("Only approved sellers can upload products.");
+    }
+
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const path = user.id + "/" + Date.now() + "-" + safeName;
+
+    const {error:storageError} = await db.storage
+      .from("products")
+      .upload(path,file,{
+        contentType:file.type,
+        upsert:false
+      });
+
+    if(storageError) throw storageError;
+    uploadedPath = path;
+
+    const {data:urlData} = db.storage
+      .from("products")
+      .getPublicUrl(path);
+
+    const {error:insertError} = await db
+      .from("products")
+      .insert({
+        name:$("productName").value.trim(),
+        description:$("productDescription").value.trim(),
+        category:$("productCategory").value.trim(),
+        price:Number($("productPrice").value),
+        stock:Number($("productStock").value),
+        image_url:urlData.publicUrl,
+        seller_id:user.id,
+        approval_status:"pending",
+        active:false
+      });
+
+    if(insertError) throw insertError;
+
+    uploadMessage.textContent =
+      "Product submitted successfully! It is waiting for CHILI approval.";
+
+    $("productForm").reset();
+    await loadSellerData(user.id);
+
+  } catch(error) {
+    uploadMessage.textContent = "Upload failed: " + error.message;
+
+    if(uploadedPath) {
+      await db.storage.from("products").remove([uploadedPath]);
+    }
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function loadSellerData(userId) {
+  const {data:products,error:productError} = await db
+    .from("products")
+    .select("name,price,stock,approval_status")
+    .eq("seller_id",userId)
+    .order("created_at",{ascending:false});
+
+  if(productError) {
     $("productsList").textContent = productError.message;
-  } else if (!products.length) {
-    $("productsList").textContent =
-      "You have not uploaded any products yet.";
+  } else if(!products || !products.length) {
+    $("productsList").textContent = "You have not uploaded any products yet.";
   } else {
     $("productsList").innerHTML = products.map(product => `
       <div class="item">
@@ -370,33 +390,25 @@ async function loadSellerData(userId) {
     `).join("");
   }
 
-  const { data: commissions, error: commissionError } = await db
+  const {data:commissions,error:commissionError} = await db
     .from("seller_commissions")
-    .select("sale_amount, commission_amount, seller_amount, status")
-    .eq("seller_id", userId);
+    .select("sale_amount,commission_amount,seller_amount,status")
+    .eq("seller_id",userId);
 
-  if (commissionError) {
+  if(commissionError) {
     $("commissionList").textContent = commissionError.message;
     return;
   }
 
   const rows = commissions || [];
 
-  const sales = rows.reduce(
-    (sum, row) => sum + Number(row.sale_amount), 0
-  );
-
-  const commission = rows.reduce(
-    (sum, row) => sum + Number(row.commission_amount), 0
-  );
-
-  const sellerShare = rows.reduce(
-    (sum, row) => sum + Number(row.seller_amount), 0
-  );
+  const sales = rows.reduce((sum,row) => sum + Number(row.sale_amount),0);
+  const commission = rows.reduce((sum,row) => sum + Number(row.commission_amount),0);
+  const share = rows.reduce((sum,row) => sum + Number(row.seller_amount),0);
 
   $("salesTotal").textContent = sales.toFixed(2);
   $("commissionTotal").textContent = commission.toFixed(2);
-  $("sellerTotal").textContent = sellerShare.toFixed(2);
+  $("sellerTotal").textContent = share.toFixed(2);
 
   $("commissionList").innerHTML = rows.length
     ? rows.map(row => `
@@ -411,42 +423,30 @@ async function loadSellerData(userId) {
 }
 
 function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
+  return String(value ?? "").replace(/[&<>"']/g,char => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   })[char]);
 }
 
-$("logoutButton").addEventListener("click", async () => {
+$("logoutButton").addEventListener("click",async () => {
   await db.auth.signOut();
-
   $("dashboard").classList.add("hidden");
   $("sellerDetails").classList.add("hidden");
   $("authArea").classList.remove("hidden");
-
   clearMessage();
 });
 
+start();
+
 async function start() {
   try {
-    const { data, error } = await db.auth.getSession();
-
-    if (error) throw error;
-
-    if (data.session) {
-      await checkSeller();
-    }
-  } catch (error) {
+    const {data,error} = await db.auth.getSession();
+    if(error) throw error;
+    if(data.session) await checkSeller();
+  } catch(error) {
     message(error.message);
   }
 }
-
-start();
 </script>
-
 </body>
 </html>
-
