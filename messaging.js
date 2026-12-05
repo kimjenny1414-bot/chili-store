@@ -82,7 +82,7 @@
   };
 
   function getLanguage() {
-    const selected = localStorage.getItem("chili_language") ||
+    const selected = localStorage.getItem("chili-language") ||
       localStorage.getItem("language") ||
       document.documentElement.lang ||
       "en";
