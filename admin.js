@@ -8,6 +8,7 @@ const db = window.supabase && cfg.supabaseUrl && cfg.supabaseAnonKey
 const $ = id => document.getElementById(id);
 
 let currentProducts = [];
+let selectedConversationId = null;
 
 function showMessage(text, error = false) {
   const el = $("productMessage");
@@ -48,7 +49,6 @@ function showDashboard() {
 // OWNER LOGIN
 $("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
-
   $("loginError").textContent = "Signing in...";
 
   try {
@@ -64,7 +64,6 @@ $("loginForm").addEventListener("submit", async event => {
 
     $("password").value = "";
     $("loginError").textContent = "";
-
     showDashboard();
   } catch (error) {
     $("loginError").textContent = error.message;
@@ -77,7 +76,6 @@ async function checkSession() {
     requireDatabase();
 
     const { data, error } = await db.auth.getSession();
-
     if (error) throw error;
 
     if (data.session) {
@@ -109,7 +107,8 @@ async function loadDashboard() {
   await Promise.allSettled([
     loadProducts(),
     loadOrders(),
-    loadPendingProducts()
+    loadPendingProducts(),
+    loadConversations()
   ]);
 }
 
@@ -357,7 +356,6 @@ async function loadPendingProducts() {
     if (error) throw error;
 
     const products = data || [];
-
     $("pendingCount").textContent = products.length;
 
     $("pendingProducts").innerHTML = products.length
@@ -415,10 +413,172 @@ async function reviewSellerProduct(id, status) {
   }
 }
 
+// CUSTOMER MESSAGES: LOAD CONVERSATIONS
+async function loadConversations() {
+  try {
+    requireDatabase();
+
+    const { data, error } = await db
+      .from("chili_conversations")
+      .select("id, customer_name, customer_phone, product_name, created_at")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    const conversations = data || [];
+    $("messageCount").textContent = conversations.length;
+
+    $("adminConversations").innerHTML = conversations.length
+      ? conversations.map(conversation => `
+        <div style="padding:12px;margin-bottom:10px;border:1px solid #ddd;border-radius:10px;">
+          <strong>${escapeHtml(conversation.customer_name)}</strong>
+          <p>Phone: ${escapeHtml(conversation.customer_phone)}</p>
+          <p>Product: ${escapeHtml(conversation.product_name)}</p>
+          <button type="button"
+            data-open-conversation="${escapeHtml(conversation.id)}">
+            Open Conversation
+          </button>
+        </div>
+      `).join("")
+      : "<p>No customer messages yet.</p>";
+
+    document.querySelectorAll("[data-open-conversation]").forEach(button => {
+      button.onclick = () =>
+        openConversation(button.dataset.openConversation);
+    });
+
+  } catch (error) {
+    $("adminConversations").textContent = error.message;
+  }
+}
+
+// OPEN ONE CUSTOMER CONVERSATION
+async function openConversation(id) {
+  try {
+    requireDatabase();
+
+    selectedConversationId = id;
+
+    const { data: conversation, error: conversationError } = await db
+      .from("chili_conversations")
+      .select("customer_name, customer_phone, product_name")
+      .eq("id", id)
+      .single();
+
+    if (conversationError) throw conversationError;
+
+    $("conversationChat").style.display = "block";
+    $("conversationTitle").textContent =
+      `${conversation.customer_name} — ${conversation.product_name}`;
+
+    $("replyMessage").textContent = "Loading messages...";
+
+    await loadConversationMessages();
+
+    $("conversationChat").scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+
+  } catch (error) {
+    $("replyMessage").textContent = error.message;
+  }
+}
+
+// LOAD MESSAGES IN THE SELECTED CONVERSATION
+async function loadConversationMessages() {
+  if (!selectedConversationId) return;
+
+  const { data, error } = await db
+    .from("chili_messages")
+    .select("sender, message, created_at")
+    .eq("conversation_id", selectedConversationId)
+    .order("created_at", { ascending: true });
+
+  if (error) throw error;
+
+  $("conversationMessages").innerHTML = data?.length
+    ? data.map(item => `
+      <div style="
+        max-width:85%;
+        margin:10px ${item.sender === "owner" ? "0 0 10px auto" : "0 auto 10px 0"};
+        padding:10px;
+        border-radius:10px;
+        background:${item.sender === "owner" ? "#dcecff" : "#ffffff"};
+        border:1px solid #ddd;
+      ">
+        <strong>${item.sender === "owner" ? "CHILI Owner" : "Customer"}</strong>
+        <p style="margin:6px 0;">${escapeHtml(item.message)}</p>
+        <small>${escapeHtml(new Date(item.created_at).toLocaleString())}</small>
+      </div>
+    `).join("")
+    : "<p>No messages in this conversation.</p>";
+
+  $("replyMessage").textContent = "";
+}
+
+// OWNER SENDS REPLY
+$("adminReplyForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const message = $("adminReplyText").value.trim();
+
+  if (!selectedConversationId) {
+    $("replyMessage").textContent = "Open a conversation first.";
+    return;
+  }
+
+  if (!message) return;
+
+  $("replyMessage").textContent = "Sending reply...";
+
+  try {
+    requireDatabase();
+
+    const { data: sessionData, error: sessionError } =
+      await db.auth.getSession();
+
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) {
+      throw new Error("Please sign in again.");
+    }
+
+    const { error } = await db
+      .from("chili_messages")
+      .insert({
+        conversation_id: selectedConversationId,
+        sender: "owner",
+        message: message
+      });
+
+    if (error) throw error;
+
+    $("adminReplyText").value = "";
+    $("replyMessage").textContent = "Reply sent successfully!";
+
+    await loadConversationMessages();
+    await loadConversations();
+
+  } catch (error) {
+    $("replyMessage").textContent = error.message;
+  }
+});
+
 // REFRESH BUTTONS
 $("refreshBtn").addEventListener("click", loadProducts);
 $("refreshOrders").addEventListener("click", loadOrders);
 $("refreshPending").addEventListener("click", loadPendingProducts);
+$("refreshMessages").addEventListener("click", async () => {
+  await loadConversations();
+
+  if (selectedConversationId) {
+    try {
+      await loadConversationMessages();
+    } catch (error) {
+      $("replyMessage").textContent = error.message;
+    }
+  }
+});
 
 // START ADMIN
 checkSession();
