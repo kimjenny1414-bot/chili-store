@@ -13,6 +13,7 @@ const $=id=>document.getElementById(id);
 const cfg=window.CHILI_CONFIG||{};
 const configured=cfg.supabaseUrl?.startsWith("https://")&&cfg.supabaseAnonKey&&!cfg.supabaseAnonKey.includes("YOUR_");
 const db=configured&&window.supabase?window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey):null;
+window.db = db;
 
 let products=seedProducts, cart=JSON.parse(localStorage.getItem("chili-cart")||"{}"), activeCategory="All";
 const categories=[
