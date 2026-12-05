@@ -1,1 +1,335 @@
 
+(() => {
+  const cfg = window.CHILI_CONFIG || {};
+  const db = window.supabase && cfg.supabaseUrl && cfg.supabaseAnonKey
+    ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey)
+    : null;
+
+  const $ = id => document.getElementById(id);
+
+  let selectedProduct = null;
+  let currentToken = null;
+  let refreshHandle = null;
+
+  function privateThreads() {
+    try {
+      return JSON.parse(localStorage.getItem("chili-private-threads") || "[]");
+    } catch {
+      return [];
+    }
+  }
+
+  function saveThreads(threads) {
+    localStorage.setItem("chili-private-threads", JSON.stringify(threads));
+  }
+
+  function showStatus(message) {
+    $("chiliMessageStatus").textContent = message;
+  }
+
+  function openDialog() {
+    $("chiliMessageDialog").showModal();
+  }
+
+  function closeDialog() {
+    $("chiliMessageDialog").close();
+    if (refreshHandle) clearInterval(refreshHandle);
+    refreshHandle = null;
+  }
+
+  function renderThreadList() {
+    const threads = privateThreads();
+
+    $("chiliThreadList").innerHTML = threads.length
+      ? threads.map((thread, index) => `
+          <button type="button" data-thread="${index}"
+            style="display:block;width:100%;padding:12px;margin:8px 0;text-align:left;">
+            ${escapeHtml(thread.product)} — Open messages
+          </button>
+        `).join("")
+      : "<p>You have no conversations yet.</p>";
+
+    document.querySelectorAll("[data-thread]").forEach(button => {
+      button.onclick = () => openThread(Number(button.dataset.thread));
+    });
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;",
+      '"': "&quot;", "'": "&#39;"
+    }[char]));
+  }
+
+  async function loadMessages() {
+    if (!db || !currentToken) return;
+
+    const { data, error } = await db.rpc("chili_get_customer_messages", {
+      p_token: currentToken
+    });
+
+    if (error) {
+      showStatus(error.message);
+      return;
+    }
+
+    $("chiliMessageHistory").innerHTML = (data || []).map(item => `
+      <div style="padding:10px;margin:8px 0;border-radius:10px;
+        background:${item.sender === "owner" ? "#dcecff" : "#fff"};">
+        <strong>${item.sender === "owner" ? "CHILI Owner" : "You"}</strong>
+        <p>${escapeHtml(item.message)}</p>
+        <small>${escapeHtml(new Date(item.created_at).toLocaleString())}</small>
+      </div>
+    `).join("") || "<p>No messages yet.</p>";
+
+    $("chiliMessageHistory").scrollTop =
+      $("chiliMessageHistory").scrollHeight;
+  }
+
+  async function openThread(index) {
+    const thread = privateThreads()[index];
+    if (!thread) return;
+
+    currentToken = thread.token;
+    $("chiliMessageProduct").textContent = thread.product;
+    $("chiliNewMessage").value = "";
+    $("chiliThreadView").style.display = "block";
+    showStatus("");
+
+    await loadMessages();
+
+    if (refreshHandle) clearInterval(refreshHandle);
+    refreshHandle = setInterval(loadMessages, 10000);
+  }
+
+  async function sendNewConversation(event) {
+    event.preventDefault();
+
+    if (!db) {
+      showStatus("Connection problem. Please try again.");
+      return;
+    }
+
+    const name = $("chiliCustomerName").value.trim();
+    const phone = $("chiliCustomerPhone").value.trim();
+    const message = $("chiliFirstMessage").value.trim();
+
+    if (!name || !phone || !message || !selectedProduct) {
+      showStatus("Please complete all fields.");
+      return;
+    }
+
+    showStatus("Sending message...");
+
+    try {
+      const { data, error } = await db.rpc("chili_send_message", {
+        p_name: name,
+        p_phone: phone,
+        p_product: selectedProduct,
+        p_message: message
+      });
+
+      if (error) throw error;
+
+      const result = Array.isArray(data) ? data[0] : data;
+
+      if (!result?.access_token) {
+        throw new Error("Conversation could not be created.");
+      }
+
+      const threads = privateThreads();
+
+      threads.unshift({
+        token: result.access_token,
+        product: selectedProduct,
+        name,
+        phone
+      });
+
+      saveThreads(threads);
+
+      $("chiliNewConversationForm").reset();
+      $("chiliNewConversationForm").style.display = "none";
+      $("chiliThreadList").style.display = "none";
+      $("chiliThreadView").style.display = "block";
+
+      currentToken = result.access_token;
+      $("chiliMessageProduct").textContent = selectedProduct;
+
+      await loadMessages();
+
+      if (refreshHandle) clearInterval(refreshHandle);
+      refreshHandle = setInterval(loadMessages, 10000);
+
+      showStatus("Message sent successfully!");
+
+    } catch (error) {
+      showStatus("Message error: " + error.message);
+    }
+  }
+
+  async function sendCustomerReply(event) {
+    event.preventDefault();
+
+    if (!db || !currentToken) return;
+
+    const message = $("chiliNewMessage").value.trim();
+    if (!message) return;
+
+    showStatus("Sending...");
+
+    const { error } = await db.rpc("chili_customer_reply", {
+      p_token: currentToken,
+      p_message: message
+    });
+
+    if (error) {
+      showStatus(error.message);
+      return;
+    }
+
+    $("chiliNewMessage").value = "";
+    showStatus("Message sent!");
+    await loadMessages();
+  }
+
+  function openNewConversation(product) {
+    selectedProduct = product;
+    currentToken = null;
+
+    $("chiliMessageProduct").textContent = product;
+    $("chiliNewConversationForm").style.display = "block";
+    $("chiliThreadList").style.display = "none";
+    $("chiliThreadView").style.display = "none";
+    showStatus("");
+    openDialog();
+  }
+
+  function openMyMessages() {
+    currentToken = null;
+    $("chiliNewConversationForm").style.display = "none";
+    $("chiliThreadView").style.display = "none";
+    $("chiliThreadList").style.display = "block";
+    renderThreadList();
+    showStatus("");
+    openDialog();
+  }
+
+  function addInterface() {
+    if ($("chiliMessageDialog")) return;
+
+    document.body.insertAdjacentHTML("beforeend", `
+      <dialog id="chiliMessageDialog"
+        style="width:min(94%,480px);max-height:85vh;border:0;border-radius:16px;padding:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2>💬 CHILI Messages</h2>
+          <button type="button" id="chiliCloseMessages">✕</button>
+        </div>
+
+        <p id="chiliMessageStatus" role="status"></p>
+
+        <div id="chiliThreadList" style="display:none;">
+          <h3>My conversations</h3>
+          <div id="chiliThreadListItems"></div>
+        </div>
+
+        <form id="chiliNewConversationForm">
+          <h3>Ask about <span id="chiliMessageProduct"></span></h3>
+          <input id="chiliCustomerName" required maxlength="100"
+            placeholder="Your name" style="width:100%;padding:12px;margin:6px 0;">
+          <input id="chiliCustomerPhone" required maxlength="30"
+            placeholder="Your phone number" style="width:100%;padding:12px;margin:6px 0;">
+          <textarea id="chiliFirstMessage" required maxlength="2000"
+            placeholder="Write your message..." style="width:100%;padding:12px;margin:6px 0;"></textarea>
+          <button type="submit" style="padding:12px;width:100%;">Send message</button>
+        </form>
+
+        <div id="chiliThreadView" style="display:none;">
+          <h3 id="chiliMessageProduct"></h3>
+          <div id="chiliMessageHistory"
+            style="height:250px;overflow-y:auto;background:#f5f8fd;padding:10px;border-radius:10px;">
+          </div>
+          <form id="chiliReplyForm" style="margin-top:10px;">
+            <textarea id="chiliNewMessage" required maxlength="2000"
+              placeholder="Write a reply..." style="width:100%;padding:12px;"></textarea>
+            <button type="submit" style="width:100%;padding:12px;">Send reply</button>
+          </form>
+        </div>
+
+        <button type="button" id="chiliBackMessages"
+          style="margin-top:12px;">My conversations</button>
+      </dialog>
+
+      <button type="button" id="chiliMyMessages"
+        style="position:fixed;right:15px;bottom:85px;z-index:1000;border:0;border-radius:25px;padding:12px 16px;background:#126fe5;color:white;">
+        💬 My Messages
+      </button>
+    `);
+
+    // The conversation list has its own content container.
+    $("chiliThreadList").innerHTML =
+      "<h3>My conversations</h3><div id='chiliThreadListItems'></div>";
+
+    $("chiliCloseMessages").onclick = closeDialog;
+    $("chiliMyMessages").onclick = openMyMessages;
+    $("chiliBackMessages").onclick = openMyMessages;
+
+    $("chiliNewConversationForm").addEventListener(
+      "submit", sendNewConversation
+    );
+
+    $("chiliReplyForm").addEventListener(
+      "submit", sendCustomerReply
+    );
+
+    $("chiliMessageDialog").addEventListener("close", () => {
+      if (refreshHandle) clearInterval(refreshHandle);
+      refreshHandle = null;
+    });
+  }
+
+  function escapeProductName(value) {
+    return String(value || "Product");
+  }
+
+  function addProductButtons() {
+    document.querySelectorAll(".product").forEach(card => {
+      if (card.querySelector(".chili-contact-product")) return;
+
+      const name = card.querySelector("h3")?.textContent;
+      if (!name) return;
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "chili-contact-product";
+      button.textContent = "💬 Message about this product";
+      button.style.cssText =
+        "width:100%;margin-top:8px;padding:10px;border:1px solid #126fe5;border-radius:9px;background:white;color:#126fe5;";
+
+      button.onclick = () => openNewConversation(escapeProductName(name));
+
+      card.querySelector(".product-info")?.appendChild(button);
+    });
+  }
+
+  function start() {
+    addInterface();
+    addProductButtons();
+
+    const productArea = $("products");
+
+    if (productArea && window.MutationObserver) {
+      new MutationObserver(addProductButtons).observe(productArea, {
+        childList: true,
+        subtree: true
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+})();
+
