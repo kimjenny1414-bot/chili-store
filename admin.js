@@ -1,4 +1,4 @@
-
+yes
 const cfg = window.CHILI_CONFIG || {};
 const configured = cfg.supabaseUrl?.startsWith("https://") &&
   cfg.supabaseAnonKey &&
@@ -312,4 +312,56 @@ async function loadOrders() {
         `;
       }).join("")
     : "<p>No customer orders yet.</p>";
+}async function loadPendingProducts() {
+  const { data, error } = await db
+    .from("products")
+    .select("*")
+    .eq("approval_status", "pending")
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  const products = data || [];
+  $("pendingCount").textContent = products.length;
+
+  $("pendingProducts").innerHTML = products.length
+    ? products.map(p => `
+      <div style="padding:12px;border-bottom:1px solid #ddd;">
+        <strong>${escapeHtml(p.name)}</strong>
+        <p>${Number(p.price).toLocaleString("en-US")} د.ل</p>
+        ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" width="90">` : ""}
+        <p>Seller: ${escapeHtml(p.seller_id)}</p>
+        <button data-approve="${escapeHtml(p.id)}">Approve</button>
+        <button data-reject="${escapeHtml(p.id)}">Reject</button>
+      </div>
+    `).join("")
+    : "<p>No pending products.</p>";
+
+  document.querySelectorAll("[data-approve]").forEach(button => {
+    button.onclick = () => reviewSellerProduct(button.dataset.approve, "approved");
+  });
+
+  document.querySelectorAll("[data-reject]").forEach(button => {
+    button.onclick = () => reviewSellerProduct(button.dataset.reject, "rejected");
+  });
+}
+
+async function reviewSellerProduct(id, status) {
+  if (!confirm("Are you sure?")) return;
+
+  const { error } = await db
+    .from("products")
+    .update({
+      approval_status: status,
+      active: status === "approved"
+    })
+    .eq("id", id);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  alert("Product " + status + " successfully!");
+  await loadDashboard();
 }
