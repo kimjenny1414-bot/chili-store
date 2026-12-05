@@ -8,9 +8,95 @@
 
   const $ = id => document.getElementById(id);
 
+  const translations = {
+    en: {
+      myMessages:"My Messages", close:"Close", title:"CHILI Messages",
+      newTitle:"Message about this product", name:"Your name",
+      phone:"Your phone number", write:"Write your message",
+      send:"Send message", conversations:"My conversations",
+      noConversations:"You have no conversations yet.",
+      open:"Open conversation", back:"Back", reply:"Send reply",
+      sending:"Sending...", sent:"Message sent successfully.",
+      replySent:"Reply sent.", enterDetails:"Please enter your name, phone number and message.",
+      writeFirst:"Write a message first.", unavailable:"Conversation not available.",
+      noMessages:"No messages yet.", product:"Product",
+      connection:"Store connection is not ready.",
+      loadError:"Could not load messages.", sendError:"Could not send message."
+    },
+    ar: {
+      myMessages:"رسائلي", close:"إغلاق", title:"رسائل CHILI",
+      newTitle:"رسالة حول هذا المنتج", name:"اسمك",
+      phone:"رقم هاتفك", write:"اكتب رسالتك",
+      send:"إرسال الرسالة", conversations:"محادثاتي",
+      noConversations:"ليس لديك محادثات بعد.",
+      open:"فتح المحادثة", back:"رجوع", reply:"إرسال الرد",
+      sending:"جارٍ الإرسال...", sent:"تم إرسال الرسالة بنجاح.",
+      replySent:"تم إرسال الرد.", enterDetails:"يرجى إدخال الاسم ورقم الهاتف والرسالة.",
+      writeFirst:"اكتب رسالة أولاً.", unavailable:"المحادثة غير متاحة.",
+      noMessages:"لا توجد رسائل بعد.", product:"المنتج",
+      connection:"اتصال المتجر غير جاهز.",
+      loadError:"تعذر تحميل الرسائل.", sendError:"تعذر إرسال الرسالة."
+    },
+    fr: {
+      myMessages:"Mes messages", close:"Fermer", title:"Messages CHILI",
+      newTitle:"Message concernant ce produit", name:"Votre nom",
+      phone:"Votre numéro de téléphone", write:"Écrivez votre message",
+      send:"Envoyer le message", conversations:"Mes conversations",
+      noConversations:"Vous n'avez pas encore de conversations.",
+      open:"Ouvrir la conversation", back:"Retour", reply:"Envoyer la réponse",
+      sending:"Envoi...", sent:"Message envoyé avec succès.",
+      replySent:"Réponse envoyée.", enterDetails:"Veuillez saisir votre nom, téléphone et message.",
+      writeFirst:"Écrivez d'abord un message.", unavailable:"Conversation indisponible.",
+      noMessages:"Aucun message pour le moment.", product:"Produit",
+      connection:"Connexion à la boutique indisponible.",
+      loadError:"Impossible de charger les messages.", sendError:"Impossible d'envoyer le message."
+    },
+    tr: {
+      myMessages:"Mesajlarım", close:"Kapat", title:"CHILI Mesajları",
+      newTitle:"Bu ürün hakkında mesaj", name:"Adınız",
+      phone:"Telefon numaranız", write:"Mesajınızı yazın",
+      send:"Mesaj gönder", conversations:"Konuşmalarım",
+      noConversations:"Henüz konuşmanız yok.",
+      open:"Konuşmayı aç", back:"Geri", reply:"Yanıt gönder",
+      sending:"Gönderiliyor...", sent:"Mesaj başarıyla gönderildi.",
+      replySent:"Yanıt gönderildi.", enterDetails:"Lütfen adınızı, telefonunuzu ve mesajınızı girin.",
+      writeFirst:"Önce bir mesaj yazın.", unavailable:"Konuşma mevcut değil.",
+      noMessages:"Henüz mesaj yok.", product:"Ürün",
+      connection:"Mağaza bağlantısı hazır değil.",
+      loadError:"Mesajlar yüklenemedi.", sendError:"Mesaj gönderilemedi."
+    },
+    zh: {
+      myMessages:"我的消息", close:"关闭", title:"CHILI 消息",
+      newTitle:"咨询此商品", name:"您的姓名",
+      phone:"您的电话号码", write:"请输入您的消息",
+      send:"发送消息", conversations:"我的对话",
+      noConversations:"您还没有对话。",
+      open:"打开对话", back:"返回", reply:"发送回复",
+      sending:"正在发送...", sent:"消息发送成功。",
+      replySent:"回复已发送。", enterDetails:"请输入姓名、电话号码和消息。",
+      writeFirst:"请先输入消息。", unavailable:"对话不可用。",
+      noMessages:"暂无消息。", product:"商品",
+      connection:"商店连接尚未准备好。",
+      loadError:"无法加载消息。", sendError:"无法发送消息。"
+    }
+  };
+
+  function getLanguage() {
+    const selected = localStorage.getItem("chili_language") ||
+      localStorage.getItem("language") ||
+      document.documentElement.lang ||
+      "en";
+    return String(selected).toLowerCase().split("-")[0];
+  }
+
+  function t(key) {
+    const lang = getLanguage();
+    return (translations[lang] || translations.en)[key] || translations.en[key] || key;
+  }
+
   function getDB() {
     try {
-      return typeof db !== "undefined" ? db : null;
+      return window.db || (typeof db !== "undefined" ? db : null);
     } catch {
       return null;
     }
@@ -18,11 +104,7 @@
 
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
     }[char]));
   }
 
@@ -71,39 +153,33 @@
     overlay.id = "chiliMessaging";
     overlay.innerHTML = `
       <div class="cm-box">
-        <button class="cm-close" id="chiliClose">Close</button>
-        <h2 id="chiliMessageTitle">CHILI Messages</h2>
-
+        <button class="cm-close" id="chiliClose"></button>
+        <h2 id="chiliMessageTitle"></h2>
         <div id="chiliNewMessage">
           <p id="chiliNewProductName"></p>
-          <input id="chiliCustomerName" placeholder="Your name">
-          <input id="chiliCustomerPhone" placeholder="Your phone number">
-          <textarea id="chiliFirstMessage" placeholder="Write your message"></textarea>
-          <button id="chiliSendFirst">Send message</button>
+          <input id="chiliCustomerName">
+          <input id="chiliCustomerPhone">
+          <textarea id="chiliFirstMessage"></textarea>
+          <button id="chiliSendFirst"></button>
         </div>
-
         <div id="chiliThreadList" style="display:none">
-          <h3>My conversations</h3>
+          <h3 id="chiliConversationHeading"></h3>
           <div id="chiliThreadListItems"></div>
         </div>
-
         <div id="chiliThreadView" style="display:none">
-          <button id="chiliBack">Back</button>
+          <button id="chiliBack"></button>
           <p id="chiliThreadProductName"></p>
           <div id="chiliMessages"></div>
-          <textarea id="chiliReplyText" placeholder="Write a reply"></textarea>
-          <button id="chiliSendReply">Send reply</button>
+          <textarea id="chiliReplyText"></textarea>
+          <button id="chiliSendReply"></button>
         </div>
-
         <p id="chiliMessageStatus" class="cm-muted"></p>
       </div>
     `;
-
     document.body.appendChild(overlay);
 
     const myMessages = document.createElement("button");
     myMessages.id = "chiliMyMessages";
-    myMessages.textContent = "My Messages";
     document.body.appendChild(myMessages);
 
     $("chiliClose").onclick = closeMessaging;
@@ -111,11 +187,33 @@
     $("chiliBack").onclick = openMyMessages;
     $("chiliSendFirst").onclick = sendFirstMessage;
     $("chiliSendReply").onclick = sendReply;
+
+    applyTranslations();
+  }
+
+  function applyTranslations() {
+    if (!$("chiliMessaging")) return;
+    $("chiliMyMessages").textContent = t("myMessages");
+    $("chiliClose").textContent = t("close");
+    $("chiliMessageTitle").textContent = t("title");
+    $("chiliCustomerName").placeholder = t("name");
+    $("chiliCustomerPhone").placeholder = t("phone");
+    $("chiliFirstMessage").placeholder = t("write");
+    $("chiliSendFirst").textContent = t("send");
+    $("chiliConversationHeading").textContent = t("conversations");
+    $("chiliBack").textContent = t("back");
+    $("chiliReplyText").placeholder = t("write");
+    $("chiliSendReply").textContent = t("reply");
+    document.querySelectorAll(".chili-message-product").forEach(button => {
+      button.textContent = t("newTitle");
+    });
   }
 
   function showMessaging() {
     createMessagingUI();
+    applyTranslations();
     $("chiliMessaging").style.display = "flex";
+    $("chiliMessaging").dir = getLanguage() === "ar" ? "rtl" : "ltr";
   }
 
   function closeMessaging() {
@@ -131,59 +229,52 @@
     showMessaging();
     stopPolling();
     activeToken = null;
-
     $("chiliNewMessage").style.display = "block";
     $("chiliThreadList").style.display = "none";
     $("chiliThreadView").style.display = "none";
-    $("chiliMessageTitle").textContent = "Message about this product";
-    $("chiliNewProductName").textContent = "Product: " + productName;
+    $("chiliMessageTitle").textContent = t("newTitle");
+    $("chiliNewProductName").textContent = t("product") + ": " + productName;
     $("chiliFirstMessage").value = "";
     status("");
   }
 
   async function sendFirstMessage() {
     const client = getDB();
-    if (!client) return status("Store connection is not ready.");
+    if (!client) return status(t("connection"));
 
     const name = $("chiliCustomerName").value.trim();
     const phone = $("chiliCustomerPhone").value.trim();
     const message = $("chiliFirstMessage").value.trim();
-    const product = $("chiliNewProductName").textContent.replace("Product: ", "");
+    const product = $("chiliNewProductName").textContent.replace(/^.*?:\s*/, "");
 
-    if (!name || !phone || !message) {
-      return status("Please enter your name, phone number and message.");
-    }
+    if (!name || !phone || !message) return status(t("enterDetails"));
 
     $("chiliSendFirst").disabled = true;
-    status("Sending...");
+    status(t("sending"));
 
     try {
       const { data, error } = await client.rpc("chili_send_message", {
-        p_name: name,
-        p_phone: phone,
-        p_product: product,
-        p_message: message
+        p_name:name, p_phone:phone, p_product:product, p_message:message
       });
-
       if (error) throw error;
 
       const result = Array.isArray(data) ? data[0] : data;
       if (!result?.access_token || !result?.conversation_id) {
-        throw new Error("The conversation could not be created.");
+        throw new Error(t("sendError"));
       }
 
       addThread({
-        token: result.access_token,
-        id: result.conversation_id,
-        product: product,
-        name: name
+        token:result.access_token,
+        id:result.conversation_id,
+        product:product,
+        name:name
       });
 
       $("chiliNewMessage").style.display = "none";
-      status("Message sent successfully.");
+      status(t("sent"));
       await openThread(result.access_token);
     } catch (error) {
-      status(error.message || "Could not send message.");
+      status(error.message || t("sendError"));
     } finally {
       $("chiliSendFirst").disabled = false;
     }
@@ -193,26 +284,26 @@
     showMessaging();
     stopPolling();
     activeToken = null;
-
     $("chiliNewMessage").style.display = "none";
     $("chiliThreadView").style.display = "none";
     $("chiliThreadList").style.display = "block";
-    $("chiliMessageTitle").textContent = "My Messages";
+    $("chiliMessageTitle").textContent = t("myMessages");
+    $("chiliConversationHeading").textContent = t("conversations");
     status("");
 
     const threads = getThreads();
     const list = $("chiliThreadListItems");
 
     if (!threads.length) {
-      list.innerHTML = '<p class="cm-muted">You have no conversations yet.</p>';
+      list.innerHTML = '<p class="cm-muted">' + escapeHTML(t("noConversations")) + '</p>';
       return;
     }
 
     list.innerHTML = threads.map((thread, index) => `
       <div class="cm-thread">
-        <strong>${escapeHTML(thread.product || "Product")}</strong>
+        <strong>${escapeHTML(thread.product || t("product"))}</strong>
         <br><span class="cm-muted">${escapeHTML(thread.name || "Customer")}</span>
-        <br><button data-thread-index="${index}">Open conversation</button>
+        <br><button data-thread-index="${index}">${escapeHTML(t("open"))}</button>
       </div>
     `).join("");
 
@@ -227,17 +318,15 @@
   async function openThread(token) {
     stopPolling();
     activeToken = token;
-
     const thread = getThreads().find(item => item.token === token);
 
     $("chiliNewMessage").style.display = "none";
     $("chiliThreadList").style.display = "none";
     $("chiliThreadView").style.display = "block";
-    $("chiliMessageTitle").textContent = "Conversation";
-    $("chiliThreadProductName").textContent =
-      "Product: " + (thread?.product || "");
+    $("chiliMessageTitle").textContent = t("title");
+    $("chiliThreadProductName").textContent = t("product") + ": " + (thread?.product || "");
+    $("chiliSendReply").textContent = t("reply");
     status("");
-
     await loadMessages();
 
     pollTimer = setInterval(() => {
@@ -252,10 +341,8 @@
 
     try {
       const { data, error } = await client.rpc(
-        "chili_get_customer_messages",
-        { p_token: token }
+        "chili_get_customer_messages", { p_token:token }
       );
-
       if (error) throw error;
       if (activeToken !== token) return;
 
@@ -267,35 +354,31 @@
             message.created_at ? new Date(message.created_at).toLocaleString() : ""
           )}</span>
         </div>
-      `).join("") || '<p class="cm-muted">No messages yet.</p>';
+      `).join("") || '<p class="cm-muted">' + escapeHTML(t("noMessages")) + '</p>';
     } catch (error) {
-      status(error.message || "Could not load messages.");
+      status(error.message || t("loadError"));
     }
   }
 
   async function sendReply() {
     const client = getDB();
     const message = $("chiliReplyText").value.trim();
-
-    if (!client || !activeToken) return status("Conversation not available.");
-    if (!message) return status("Write a message first.");
+    if (!client || !activeToken) return status(t("unavailable"));
+    if (!message) return status(t("writeFirst"));
 
     $("chiliSendReply").disabled = true;
-    status("Sending...");
+    status(t("sending"));
 
     try {
       const { error } = await client.rpc("chili_customer_reply", {
-        p_token: activeToken,
-        p_message: message
+        p_token:activeToken, p_message:message
       });
-
       if (error) throw error;
-
       $("chiliReplyText").value = "";
-      status("Reply sent.");
+      status(t("replySent"));
       await loadMessages();
     } catch (error) {
-      status(error.message || "Could not send reply.");
+      status(error.message || t("sendError"));
     } finally {
       $("chiliSendReply").disabled = false;
     }
@@ -307,17 +390,15 @@
 
     products.querySelectorAll(".product").forEach(card => {
       if (card.querySelector(".chili-message-product")) return;
-
       const info = card.querySelector(".product-info");
       const name = card.querySelector("h3")?.textContent?.trim() || "Product";
       if (!info) return;
 
       const button = document.createElement("button");
       button.className = "chili-message-product";
-      button.textContent = "Message about this product";
+      button.textContent = t("newTitle");
       button.style.cssText =
         "margin-top:9px;width:100%;padding:10px;border:0;border-radius:8px;background:#14243a;color:white;cursor:pointer";
-
       button.onclick = () => showNewMessage(name);
       info.appendChild(button);
     });
@@ -330,10 +411,17 @@
     const products = $("products");
     if (products) {
       new MutationObserver(addProductMessageButtons).observe(products, {
-        childList: true,
-        subtree: true
+        childList:true, subtree:true
       });
     }
+
+    window.addEventListener("storage", applyTranslations);
+    window.addEventListener("languagechange", applyTranslations);
+
+    setInterval(() => {
+      applyTranslations();
+      addProductMessageButtons();
+    }, 1000);
   }
 
   if (document.readyState === "loading") {
@@ -342,4 +430,4 @@
     start();
   }
 })();
-
+      
