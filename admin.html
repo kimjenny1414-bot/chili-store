@@ -67,7 +67,23 @@ Password
 <strong id="orderCount">0</strong>
 </div>
 </div>
+<section class="panel" style="margin-bottom:20px;">
+  <div class="panel-heading">
+    <div>
+      <h2>Seller Product Approvals</h2>
+      <p class="muted">Review products submitted by sellers.</p>
+    </div>
+    <button id="refreshPending" class="secondary" type="button">
+      Refresh
+    </button>
+  </div>
 
+  <p>Pending products: <strong id="pendingCount">0</strong></p>
+
+  <div id="pendingProducts" class="admin-list">
+    <p>Loading pending products...</p>
+  </div>
+</section>
 <div class="admin-grid">
 
 <section class="panel">
