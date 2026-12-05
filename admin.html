@@ -150,6 +150,42 @@ Product photo
 
 </div>
 
+<section class="panel" style="margin-bottom:20px;">
+  <div class="panel-heading">
+    <div>
+      <h2>💬 Customer Messages</h2>
+      <p class="muted">Read customer questions and reply about products.</p>
+    </div>
+    <button id="refreshMessages" class="secondary" type="button">
+      Refresh
+    </button>
+  </div>
+
+  <p>Conversations: <strong id="messageCount">0</strong></p>
+
+  <div id="adminConversations" class="admin-list">
+    <p>Customer conversations will appear here.</p>
+  </div>
+
+  <div id="conversationChat" style="display:none;margin-top:20px;">
+    <h3 id="conversationTitle">Conversation</h3>
+
+    <div id="conversationMessages"
+      style="padding:12px;background:#f5f8fd;border-radius:10px;min-height:100px;margin-bottom:12px;">
+    </div>
+
+    <form id="adminReplyForm">
+      <textarea id="adminReplyText"
+        required maxlength="2000"
+        placeholder="Write your reply..."
+        style="width:100%;min-height:80px;"></textarea>
+
+      <button class="primary" type="submit">Send Reply</button>
+      <p id="replyMessage" role="status"></p>
+    </form>
+  </div>
+</section>
+  
 <section class="panel orders-panel">
 <div class="panel-heading">
 <h2>Customer orders</h2>
