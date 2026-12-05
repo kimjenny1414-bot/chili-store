@@ -86,7 +86,11 @@ $("logoutBtn").onclick = async () => {
 async function loadDashboard() {
   try {
     requireDb();
-    await Promise.all([loadProducts(), loadOrders()]);
+    await Promise.all([
+  loadProducts(),
+  loadOrders(),
+  loadPendingProducts()
+]);
   } catch (error) {
     message(error.message, true);
   }
