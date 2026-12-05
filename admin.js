@@ -1,4 +1,4 @@
-yes
+
 const cfg = window.CHILI_CONFIG || {};
 const configured = cfg.supabaseUrl?.startsWith("https://") &&
   cfg.supabaseAnonKey &&
