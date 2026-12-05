@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -8,26 +9,44 @@
   <title>CHILI — Online Store</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css"><style>
-.chili-logo {
-  display: block;
-  width: 100%;
-  max-width: 760px;
-  height: auto;
-  margin: 20px auto;
-  filter: drop-shadow(0 0 14px gold);
-  transition: transform 0.3s ease-out;
-}
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .chili-logo {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      margin: 20px auto;
+      filter: drop-shadow(0 0 14px gold);
+      transition: transform 0.3s ease-out;
+    }
+
+    .seller-join {
+      display: block;
+      width: fit-content;
+      margin: 22px auto;
+      padding: 13px 24px;
+      background: #126fe5;
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .seller-join:hover {
+      background: #0758c6;
+    }
   </style>
 </head>
-  
+
 <body>
   <header class="topbar">
     <a class="brand" href="#" aria-label="CHILI home">
-  <img src="icons/icon.svg" alt="CHILI logo" width="40" height="40">
-  CHILI
+      <img src="icons/icon.svg" alt="CHILI logo" width="40" height="40">
+      CHILI
     </a>
-    
+
     <select id="languageSelect" aria-label="Choose language">
       <option value="en">🇬🇧 English</option>
       <option value="ar">🇱🇾 العربية</option>
@@ -35,7 +54,7 @@
       <option value="tr">🇹🇷 Türkçe</option>
       <option value="zh">🇨🇳 中文</option>
     </select>
-    
+
     <button id="installBtn" class="install hidden">Install app</button>
     <button id="cartBtn" class="cart-button" aria-label="Open cart">🛒 <span id="cartCount">0</span></button>
   </header>
@@ -43,12 +62,21 @@
   <main>
     <section class="hero">
       <img class="chili-logo"
-     src="chili-logo..png"
-     alt="CHILI Gold Logo">
+        src="chili-logo..png"
+        alt="CHILI Gold Logo">
+
       <p class="eyebrow">WELCOME TO CHILI</p>
       <h1>Shop what<br>you love.</h1>
       <p>Discover great finds at great prices.</p>
-      <label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Search products..." aria-label="Search products"></label>
+
+      <label class="search">
+        <span>⌕</span>
+        <input id="searchInput" type="search" placeholder="Search products..." aria-label="Search products">
+      </label>
+
+      <a class="seller-join" href="seller-login.html">
+        Become a Seller
+      </a>
     </section>
 
     <section class="section">
@@ -57,7 +85,10 @@
     </section>
 
     <section class="section">
-      <div class="section-heading"><h2>Featured products</h2><span class="muted" id="productTotal"></span></div>
+      <div class="section-heading">
+        <h2>Featured products</h2>
+        <span class="muted" id="productTotal"></span>
+      </div>
       <div id="products" class="products"></div>
       <p id="emptyState" class="empty hidden">No products found. Try another search.</p>
     </section>
@@ -76,26 +107,36 @@
   </nav>
 
   <dialog id="cartDialog">
-    <div class="dialog-head"><h2>Your cart</h2><button class="icon-button" data-close="cartDialog">✕</button></div>
+    <div class="dialog-head">
+      <h2>Your cart</h2>
+      <button class="icon-button" data-close="cartDialog">✕</button>
+    </div>
     <div id="cartItems"></div>
-    <div class="cart-total"><span>Total</span><strong id="cartTotal">0 د.ل</strong></div>
+    <div class="cart-total">
+      <span>Total</span>
+      <strong id="cartTotal">0 د.ل</strong>
+    </div>
     <form id="checkoutForm" class="checkout">
       <h3>Delivery details</h3>
       <input name="customer" placeholder="Your name" required>
       <input name="phone" type="tel" placeholder="Phone number" required>
       <textarea name="address" placeholder="Delivery address" required></textarea>
       <button class="primary" type="submit">Place order</button>
-      <p class="fine-print">Your order will be sent securely to CHILI.</p> 
+      <p class="fine-print">Your order will be sent securely to CHILI.</p>
     </form>
   </dialog>
 
   <dialog id="successDialog">
-    <div class="success-mark">✓</div><h2>Thank you!</h2>
+    <div class="success-mark">✓</div>
+    <h2>Thank you!</h2>
     <p>Your order has been received. Thank you for shopping with CHILI!</p>
     <button class="primary" data-close="successDialog">Continue shopping</button>
   </dialog>
 
-  <footer id="about">© <span id="year"></span> CHILI · Made for shoppers in Libya</footer>
+  <footer id="about">
+    © <span id="year"></span> CHILI · Made for shoppers in Libya
+  </footer>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
