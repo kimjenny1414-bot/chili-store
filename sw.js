@@ -1,5 +1,5 @@
 
-const CACHE = "chili-store-v4";
+const CACHE = "chili-store-v5";
 
 const FILES = [
   "./",
@@ -8,6 +8,7 @@ const FILES = [
   "./styles.css",
   "./admin.css",
   "./app.js",
+  "./messaging.js",
   "./admin.js",
   "./config.js",
   "./manifest.webmanifest",
@@ -25,9 +26,7 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys
-          .filter(key => key !== CACHE)
-          .map(key => caches.delete(key))
+        keys.filter(key => key !== CACHE).map(key => caches.delete(key))
       )
     )
   );
