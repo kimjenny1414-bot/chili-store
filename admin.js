@@ -364,4 +364,4 @@ async function reviewSellerProduct(id, status) {
 
   alert("Product " + status + " successfully!");
   await loadDashboard();
-}
+}checkSession();
