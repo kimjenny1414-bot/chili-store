@@ -528,4 +528,312 @@
   // PART 2 ENDS HERE.
   // PART 3 WILL CONTINUE BELOW THIS LINE.
   
+  async function loadOrders() {
+    requireDatabase();
+
+    const { data, error } = await db
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    currentOrders = data || [];
+    renderOrders();
+    updateDashboardStats();
+  }
+
+  function renderOrders() {
+    const container = $("adminOrders");
+    if (!container) return;
+
+    if (!currentOrders.length) {
+      container.innerHTML = "<p>No orders yet.</p>";
+      return;
+    }
+
+    container.innerHTML = currentOrders.map(order => `
+      <article class="admin-order">
+        <strong>Order #${escapeHTML(order.id)}</strong>
+        <p>Customer: ${escapeHTML(order.customer_name || "Customer")}</p>
+        <p>Phone: ${escapeHTML(order.phone || "")}</p>
+        <p>Address: ${escapeHTML(order.address || "")}</p>
+        <p>Total: ${money(order.total)}</p>
+        <p>Status: ${escapeHTML(order.status || "Pending")}</p>
+
+        <select data-order-status="${order.id}">
+          <option value="pending" ${order.status === "pending" ? "selected" : ""}>Pending</option>
+          <option value="processing" ${order.status === "processing" ? "selected" : ""}>Processing</option>
+          <option value="shipped" ${order.status === "shipped" ? "selected" : ""}>Shipped</option>
+          <option value="delivered" ${order.status === "delivered" ? "selected" : ""}>Delivered</option>
+          <option value="cancelled" ${order.status === "cancelled" ? "selected" : ""}>Cancelled</option>
+        </select>
+      </article>
+    `).join("");
+
+    container.querySelectorAll("[data-order-status]").forEach(select => {
+      select.addEventListener("change", () => {
+        updateOrderStatus(select.dataset.orderStatus, select.value);
+      });
+    });
+  }
+
+  async function updateOrderStatus(id, status) {
+    try {
+      const { error } = await db
+        .from("orders")
+        .update({ status })
+        .eq("id", id);
+
+      if (error) throw error;
+
+      await loadOrders();
+      alert("Order status updated.");
+    } catch (error) {
+      alert("Could not update order: " + error.message);
+    }
+  }
+
+  async function loadConversations() {
+    requireDatabase();
+
+    const { data, error } = await db
+      .from("chili_conversations")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    currentConversations = data || [];
+    renderConversations();
+    updateDashboardStats();
+  }
+
+  function renderConversations() {
+    const container = $("adminConversations");
+    if (!container) return;
+
+    if (!currentConversations.length) {
+      container.innerHTML = "<p>No customer messages yet.</p>";
+      return;
+    }
+
+    container.innerHTML = currentConversations.map(conversation => `
+      <button type="button"
+        class="conversation-item"
+        data-conversation="${escapeHTML(conversation.id)}">
+        <strong>${escapeHTML(conversation.customer_name || "Customer")}</strong>
+        <span>${escapeHTML(conversation.product_name || "Product enquiry")}</span>
+      </button>
+    `).join("");
+
+    container.querySelectorAll("[data-conversation]").forEach(button => {
+      button.addEventListener("click", () => {
+        openConversation(button.dataset.conversation);
+      });
+    });
+  }
+
+  async function openConversation(id) {
+    selectedConversationId = id;
+
+    const conversation = currentConversations.find(item =>
+      String(item.id) === String(id)
+    );
+
+    if ($("conversationTitle")) {
+      $("conversationTitle").textContent =
+        conversation?.customer_name || "Customer conversation";
+    }
+
+    if ($("conversationChat")) {
+      $("conversationChat").style.display = "block";
+    }
+
+    await loadConversationMessages();
+  }
+
+  async function loadConversationMessages() {
+    if (!selectedConversationId) return;
+
+    const { data, error } = await db
+      .from("chili_messages")
+      .select("*")
+      .eq("conversation_id", selectedConversationId)
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+
+    const container = $("conversationMessages");
+    if (!container) return;
+
+    container.innerHTML = (data || []).map(message => `
+      <div class="message ${escapeHTML(message.sender || "")}">
+        <strong>${escapeHTML(message.sender || "Message")}</strong>
+        <p>${escapeHTML(message.message || "")}</p>
+        <small>${message.created_at
+          ? new Date(message.created_at).toLocaleString()
+          : ""}</small>
+      </div>
+    `).join("");
+
+    container.scrollTop = container.scrollHeight;
+  }
+
+  async function sendAdminReply(event) {
+    event.preventDefault();
+
+    const message = $("adminReplyText")?.value.trim();
+    if (!message || !selectedConversationId) return;
+
+    try {
+      const { error } = await db
+        .from("chili_messages")
+        .insert({
+          conversation_id: selectedConversationId,
+          sender: "admin",
+          message
+        });
+
+      if (error) throw error;
+
+      $("adminReplyText").value = "";
+      showMessage("replyMessage", "Reply sent.");
+
+      await loadConversationMessages();
+    } catch (error) {
+      showMessage("replyMessage", error.message, true);
+    }
+  }
+
+  function bindMessageEvents() {
+    if ($("adminReplyForm")) {
+      $("adminReplyForm").addEventListener("submit", sendAdminReply);
+    }
+
+    if ($("refreshMessages")) {
+      $("refreshMessages").addEventListener("click", loadConversations);
+    }
+  }
+
+  async function loadSettings() {
+    requireDatabase();
+
+    const { data: userData, error: userError } =
+      await db.auth.getUser();
+
+    if (userError) throw userError;
+
+    const { data, error } = await db
+      .from("store_settings")
+      .select("*")
+      .eq("owner_id", userData.user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) return;
+
+    if ($("storeName")) $("storeName").value = data.store_name || "";
+    if ($("storePhone")) $("storePhone").value = data.phone || "";
+    if ($("storeWhatsapp")) $("storeWhatsapp").value = data.whatsapp || "";
+    if ($("storeAddress")) $("storeAddress").value = data.address || "";
+    if ($("storeLogoUrl")) $("storeLogoUrl").value = data.logo_url || "";
+
+    if (data.logo_url && $("storeLogoPreview")) {
+      $("storeLogoPreview").src = data.logo_url;
+    }
+  }
+
+  async function saveSettings(event) {
+    event.preventDefault();
+
+    try {
+      requireDatabase();
+
+      const { data: userData, error: userError } =
+        await db.auth.getUser();
+
+      if (userError) throw userError;
+
+      const settings = {
+        owner_id: userData.user.id,
+        store_name: $("storeName")?.value.trim() || "",
+        phone: $("storePhone")?.value.trim() || "",
+        whatsapp: $("storeWhatsapp")?.value.trim() || "",
+        address: $("storeAddress")?.value.trim() || "",
+        logo_url: $("storeLogoUrl")?.value.trim() || "",
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await db
+        .from("store_settings")
+        .upsert(settings, { onConflict: "owner_id" });
+
+      if (error) throw error;
+
+      showMessage("settingsMessage", "Store settings saved.");
+    } catch (error) {
+      showMessage("settingsMessage", error.message, true);
+    }
+  }
+
+  function bindSettingsEvents() {
+    if ($("settingsForm")) {
+      $("settingsForm").addEventListener("submit", saveSettings);
+    }
+
+    if ($("storeLogoFile")) {
+      $("storeLogoFile").addEventListener("change", async event => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        try {
+          const url = await uploadProductImage(file);
+
+          if ($("storeLogoUrl")) $("storeLogoUrl").value = url;
+          if ($("storeLogoPreview")) $("storeLogoPreview").src = url;
+        } catch (error) {
+          showMessage("settingsMessage", error.message, true);
+        }
+      });
+    }
+  }
+
+  function bindEvents() {
+    if ($("loginForm")) {
+      $("loginForm").addEventListener("submit", handleLogin);
+    }
+
+    if ($("logoutBtn")) {
+      $("logoutBtn").addEventListener("click", handleLogout);
+    }
+
+    if ($("refreshOrders")) {
+      $("refreshOrders").addEventListener("click", loadOrders);
+    }
+
+    bindNavigation();
+    bindProductEvents();
+    bindMessageEvents();
+    bindSettingsEvents();
+  }
+
+  async function start() {
+    bindEvents();
+    await checkSession();
+
+    if ($("settingsForm")) {
+      try {
+        await loadSettings();
+      } catch (error) {
+        console.error("Settings loading failed:", error);
+      }
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", start);
+
+})();
+
+  
  
