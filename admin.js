@@ -1,4 +1,6 @@
 
+"use strict";
+
 const cfg = window.CHILI_CONFIG || {};
 
 const db = window.supabase && cfg.supabaseUrl && cfg.supabaseAnonKey
@@ -8,13 +10,33 @@ const db = window.supabase && cfg.supabaseUrl && cfg.supabaseAnonKey
 const $ = id => document.getElementById(id);
 
 let currentProducts = [];
+let currentOrders = [];
 let selectedConversationId = null;
 
+// CHILI commission rate: 10%
+const COMMISSION_RATE = 0.10;
+
+function on(id, event, callback) {
+  const element = $(id);
+  if (element) element.addEventListener(event, callback);
+}
+
+function setText(id, value) {
+  const element = $(id);
+  if (element) element.textContent = value;
+}
+
+function money(value) {
+  return `${Number(value || 0).toLocaleString("en-US", {
+    maximumFractionDigits: 2
+  })} د.ل`;
+}
+
 function showMessage(text, error = false) {
-  const el = $("productMessage");
-  if (!el) return;
-  el.textContent = text;
-  el.style.color = error ? "red" : "green";
+  const element = $("productMessage");
+  if (!element) return;
+  element.textContent = text;
+  element.style.color = error ? "#dc2626" : "#15803d";
 }
 
 function escapeHtml(value) {
@@ -33,23 +55,24 @@ function requireDatabase() {
   }
 }
 
+// LOGIN AND DASHBOARD
+
 function showLogin() {
-  $("dashboard").classList.add("hidden");
-  $("loginPanel").classList.remove("hidden");
-  $("logoutBtn").classList.add("hidden");
+  $("dashboard")?.classList.add("hidden");
+  $("loginPanel")?.classList.remove("hidden");
+  $("logoutBtn")?.classList.add("hidden");
 }
 
 function showDashboard() {
-  $("loginPanel").classList.add("hidden");
-  $("dashboard").classList.remove("hidden");
-  $("logoutBtn").classList.remove("hidden");
+  $("loginPanel")?.classList.add("hidden");
+  $("dashboard")?.classList.remove("hidden");
+  $("logoutBtn")?.classList.remove("hidden");
   loadDashboard();
 }
 
-// OWNER LOGIN
-$("loginForm").addEventListener("submit", async event => {
+on("loginForm", "submit", async event => {
   event.preventDefault();
-  $("loginError").textContent = "Signing in...";
+  setText("loginError", "Signing in...");
 
   try {
     requireDatabase();
@@ -63,14 +86,13 @@ $("loginForm").addEventListener("submit", async event => {
     if (!data.session) throw new Error("Login was not completed.");
 
     $("password").value = "";
-    $("loginError").textContent = "";
+    setText("loginError", "");
     showDashboard();
   } catch (error) {
-    $("loginError").textContent = error.message;
+    setText("loginError", error.message);
   }
 });
 
-// CHECK EXISTING LOGIN
 async function checkSession() {
   try {
     requireDatabase();
@@ -85,24 +107,26 @@ async function checkSession() {
     }
   } catch (error) {
     showLogin();
-    $("loginError").textContent = error.message;
+    setText("loginError", error.message);
   }
 }
 
-// LOGOUT
-$("logoutBtn").addEventListener("click", async () => {
+on("logoutBtn", "click", async () => {
   try {
+    requireDatabase();
+
     const { error } = await db.auth.signOut();
     if (error) throw error;
 
     showLogin();
-    $("loginError").textContent = "You have signed out.";
+    setText("loginError", "You have signed out.");
   } catch (error) {
     alert(error.message);
   }
 });
 
-// LOAD DASHBOARD
+// LOAD ALL DASHBOARD SECTIONS
+
 async function loadDashboard() {
   await Promise.allSettled([
     loadProducts(),
@@ -110,9 +134,129 @@ async function loadDashboard() {
     loadPendingProducts(),
     loadConversations()
   ]);
+
+  updateDashboardStats();
+}
+
+// DASHBOARD STATISTICS
+
+function updateDashboardStats() {
+  const orders = currentOrders;
+
+  const totalRevenue = orders.reduce(
+    (sum, order) => sum + Number(order.total || 0),
+    0
+  );
+
+  const commission = totalRevenue * COMMISSION_RATE;
+
+  const customers = new Set(
+    orders.map(order =>
+      String(
+        order.phone ||
+        order.customer_phone ||
+        order.customer_name ||
+        ""
+      ).trim().toLowerCase()
+    ).filter(Boolean)
+  );
+
+  setText("orderCount", orders.length);
+  setText("customerCount", customers.size);
+  setText("revenueCount", money(totalRevenue));
+  setText("commissionCount", money(commission));
+
+  // Update the message shortcut count if it exists.
+  const messageCount = $("messageCount")?.textContent || "0";
+  setText("messageShortcutCount", messageCount);
+
+  renderSalesOverview();
+}
+
+// SEVEN-DAY SALES OVERVIEW
+
+function renderSalesOverview() {
+  const container = $("salesChart");
+  if (!container) return;
+
+  const days = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - i);
+
+    days.push({
+      date,
+      label: date.toLocaleDateString("en", { weekday: "short" }),
+      total: 0
+    });
+  }
+
+  currentOrders.forEach(order => {
+    if (!order.created_at) return;
+
+    const orderDate = new Date(order.created_at);
+    if (Number.isNaN(orderDate.getTime())) return;
+
+    orderDate.setHours(0, 0, 0, 0);
+
+    const day = days.find(item =>
+      item.date.getTime() === orderDate.getTime()
+    );
+
+    if (day) day.total += Number(order.total || 0);
+  });
+
+  const highest = Math.max(...days.map(day => day.total), 1);
+
+  container.innerHTML = `
+    <div style="
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-around;
+      gap:10px;
+      min-height:170px;
+      padding:15px 5px;
+    ">
+      ${days.map(day => {
+        const height = Math.max((day.total / highest) * 115, 5);
+
+        return `
+          <div style="
+            flex:1;
+            min-width:0;
+            text-align:center;
+          ">
+            <div style="
+              font-size:11px;
+              margin-bottom:6px;
+              overflow-wrap:anywhere;
+            ">${escapeHtml(money(day.total))}</div>
+            <div style="
+              height:${height}px;
+              max-width:38px;
+              margin:0 auto;
+              background:#126fe5;
+              border-radius:7px 7px 2px 2px;
+            "></div>
+            <div style="
+              font-size:12px;
+              margin-top:8px;
+              color:#64748b;
+            ">${escapeHtml(day.label)}</div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+    <p style="text-align:center;color:#64748b;font-size:12px;">
+      Sales from the last seven days
+    </p>
+  `;
 }
 
 // PRODUCTS
+
 async function loadProducts() {
   try {
     requireDatabase();
@@ -125,16 +269,24 @@ async function loadProducts() {
     if (error) throw error;
 
     currentProducts = data || [];
-    $("productCount").textContent = currentProducts.length;
+    setText("productCount", currentProducts.length);
 
-    $("adminProducts").innerHTML = currentProducts.length
+    const container = $("adminProducts");
+    if (!container) return;
+
+    container.innerHTML = currentProducts.length
       ? currentProducts.map(product => `
-        <div class="admin-product" style="padding:12px;border-bottom:1px solid #ddd;">
+        <div class="admin-product" style="
+          padding:12px;
+          border-bottom:1px solid #ddd;
+        ">
           ${product.image_url
-            ? `<img src="${escapeHtml(product.image_url)}" style="width:75px;height:75px;object-fit:cover;border-radius:10px;">`
+            ? `<img src="${escapeHtml(product.image_url)}"
+                alt="Product"
+                style="width:75px;height:75px;object-fit:cover;border-radius:10px;">`
             : ""}
           <strong>${escapeHtml(product.name)}</strong>
-          <p>${Number(product.price).toLocaleString("en-US")} د.ل</p>
+          <p>${money(product.price)}</p>
           <p>Stock: ${Number(product.stock || 0)}</p>
           <button type="button" data-edit="${escapeHtml(product.id)}">Edit</button>
           <button type="button" data-delete="${escapeHtml(product.id)}">Delete</button>
@@ -142,20 +294,24 @@ async function loadProducts() {
       `).join("")
       : "<p>No products yet.</p>";
 
-    document.querySelectorAll("[data-edit]").forEach(button => {
+    container.querySelectorAll("[data-edit]").forEach(button => {
       button.onclick = () => editProduct(button.dataset.edit);
     });
 
-    document.querySelectorAll("[data-delete]").forEach(button => {
+    container.querySelectorAll("[data-delete]").forEach(button => {
       button.onclick = () => deleteProduct(button.dataset.delete);
     });
+
   } catch (error) {
-    $("adminProducts").textContent = error.message;
+    if ($("adminProducts")) {
+      $("adminProducts").textContent = error.message;
+    }
   }
 }
 
 // ADD OR EDIT PRODUCT
-$("productForm").addEventListener("submit", async event => {
+
+on("productForm", "submit", async event => {
   event.preventDefault();
   showMessage("Saving product...");
 
@@ -163,7 +319,7 @@ $("productForm").addEventListener("submit", async event => {
     requireDatabase();
 
     const id = $("productId").value;
-    const file = $("productImage").files[0];
+    const file = $("productImage")?.files?.[0];
 
     const product = {
       name: $("productName").value.trim(),
@@ -174,9 +330,13 @@ $("productForm").addEventListener("submit", async event => {
       active: true
     };
 
-    if (!product.name || !Number.isFinite(product.price) ||
-        product.price <= 0 || !Number.isInteger(product.stock) ||
-        product.stock < 0) {
+    if (
+      !product.name ||
+      !Number.isFinite(product.price) ||
+      product.price <= 0 ||
+      !Number.isInteger(product.stock) ||
+      product.stock < 0
+    ) {
       throw new Error("Enter a valid product name, price and stock.");
     }
 
@@ -243,27 +403,32 @@ function editProduct(id) {
   $("productStock").value = product.stock || 0;
   $("productDescription").value = product.description || "";
 
-  $("formTitle").textContent = "Edit product";
-  $("cancelEdit").classList.remove("hidden");
+  setText("formTitle", "Edit product");
+  $("cancelEdit")?.classList.remove("hidden");
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function resetProductForm() {
-  $("productForm").reset();
-  $("productId").value = "";
-  $("productStock").value = 0;
-  $("formTitle").textContent = "Add a product";
-  $("cancelEdit").classList.add("hidden");
+  $("productForm")?.reset();
+
+  if ($("productId")) $("productId").value = "";
+  if ($("productStock")) $("productStock").value = 0;
+
+  setText("formTitle", "Add a product");
+  $("cancelEdit")?.classList.add("hidden");
 }
 
-$("cancelEdit").addEventListener("click", resetProductForm);
+on("cancelEdit", "click", resetProductForm);
 
 // DELETE PRODUCT
+
 async function deleteProduct(id) {
   if (!confirm("Delete this product?")) return;
 
   try {
+    requireDatabase();
+
     const { error } = await db
       .from("products")
       .delete()
@@ -273,12 +438,14 @@ async function deleteProduct(id) {
 
     showMessage("Product deleted.");
     await loadProducts();
+
   } catch (error) {
     showMessage(error.message, true);
   }
 }
 
 // CUSTOMER ORDERS
+
 async function loadOrders() {
   try {
     requireDatabase();
@@ -290,59 +457,78 @@ async function loadOrders() {
 
     if (error) throw error;
 
-    $("orderCount").textContent = (data || []).length;
+    currentOrders = data || [];
 
-    $("adminOrders").innerHTML = data?.length
-      ? data.map(order => {
-          let items = [];
+    const container = $("adminOrders");
 
-          try {
-            items = Array.isArray(order.items)
-              ? order.items
-              : JSON.parse(order.items || "[]");
-          } catch {
-            items = [];
-          }
+    if (container) {
+      container.innerHTML = currentOrders.length
+        ? currentOrders.map(order => {
+            let items = [];
 
-          let phone = String(order.phone || "").replace(/\D/g, "");
-          if (phone.startsWith("0")) {
-            phone = "218" + phone.slice(1);
-          }
+            try {
+              items = Array.isArray(order.items)
+                ? order.items
+                : JSON.parse(order.items || "[]");
+            } catch {
+              items = [];
+            }
 
-          const message = encodeURIComponent(
-            `Hello ${order.customer_name || "Customer"}, regarding your CHILI order.`
-          );
+            let phone = String(order.phone || "").replace(/\D/g, "");
 
-          return `
-            <div class="order-item" style="padding:15px;margin-bottom:15px;border:1px solid #ddd;border-radius:12px;">
-              <strong>${escapeHtml(order.customer_name || "Customer")}</strong>
-              <p>${escapeHtml(order.phone || "")}</p>
-              <p>${escapeHtml(order.address || "")}</p>
+            if (phone.startsWith("0")) {
+              phone = "218" + phone.slice(1);
+            }
 
-              ${items.map(item => `
-                <p>${escapeHtml(item.name || "Product")} — Qty: ${escapeHtml(item.quantity ?? item.qty ?? 1)}</p>
-              `).join("")}
+            const message = encodeURIComponent(
+              `Hello ${order.customer_name || "Customer"}, regarding your CHILI order.`
+            );
 
-              <strong>Total: ${Number(order.total || 0).toLocaleString("en-US")} د.ل</strong>
-              <p>${escapeHtml(order.status || "New order")}</p>
+            return `
+              <div class="order-item" style="
+                padding:15px;
+                margin-bottom:15px;
+                border:1px solid #ddd;
+                border-radius:12px;
+              ">
+                <strong>${escapeHtml(order.customer_name || "Customer")}</strong>
+                <p>${escapeHtml(order.phone || "")}</p>
+                <p>${escapeHtml(order.address || "")}</p>
 
-              ${phone ? `
-                <a href="https://wa.me/${phone}?text=${message}"
-                   target="_blank" rel="noopener">
-                   WhatsApp Message
-                </a>
-              ` : ""}
-            </div>
-          `;
-        }).join("")
-      : "<p>No customer orders yet.</p>";
+                ${items.map(item => `
+                  <p>
+                    ${escapeHtml(item.name || "Product")}
+                    — Qty: ${escapeHtml(item.quantity ?? item.qty ?? 1)}
+                  </p>
+                `).join("")}
+
+                <strong>Total: ${money(order.total)}</strong>
+                <p>${escapeHtml(order.status || "New order")}</p>
+
+                ${phone ? `
+                  <a href="https://wa.me/${phone}?text=${message}"
+                     target="_blank" rel="noopener">
+                    WhatsApp Message
+                  </a>
+                ` : ""}
+              </div>
+            `;
+          }).join("")
+        : "<p>No customer orders yet.</p>";
+    }
+
+    setText("orderCount", currentOrders.length);
+    updateDashboardStats();
 
   } catch (error) {
-    $("adminOrders").textContent = error.message;
+    if ($("adminOrders")) {
+      $("adminOrders").textContent = error.message;
+    }
   }
 }
 
 // SELLER PRODUCT APPROVALS
+
 async function loadPendingProducts() {
   try {
     requireDatabase();
@@ -356,15 +542,19 @@ async function loadPendingProducts() {
     if (error) throw error;
 
     const products = data || [];
-    $("pendingCount").textContent = products.length;
+    setText("pendingCount", products.length);
 
-    $("pendingProducts").innerHTML = products.length
+    const container = $("pendingProducts");
+    if (!container) return;
+
+    container.innerHTML = products.length
       ? products.map(product => `
         <div style="padding:12px;border-bottom:1px solid #ddd;">
           <strong>${escapeHtml(product.name)}</strong>
-          <p>${Number(product.price).toLocaleString("en-US")} د.ل</p>
+          <p>${money(product.price)}</p>
           ${product.image_url
-            ? `<img src="${escapeHtml(product.image_url)}" width="90" alt="Product">`
+            ? `<img src="${escapeHtml(product.image_url)}"
+                width="90" alt="Product">`
             : ""}
           <p>Seller: ${escapeHtml(product.seller_id)}</p>
           <button type="button" data-approve="${escapeHtml(product.id)}">Approve</button>
@@ -373,28 +563,31 @@ async function loadPendingProducts() {
       `).join("")
       : "<p>No pending products.</p>";
 
-    document.querySelectorAll("[data-approve]").forEach(button => {
+    container.querySelectorAll("[data-approve]").forEach(button => {
       button.onclick = () =>
         reviewSellerProduct(button.dataset.approve, "approved");
     });
 
-    document.querySelectorAll("[data-reject]").forEach(button => {
+    container.querySelectorAll("[data-reject]").forEach(button => {
       button.onclick = () =>
         reviewSellerProduct(button.dataset.reject, "rejected");
     });
 
   } catch (error) {
-    $("pendingProducts").textContent = error.message;
+    if ($("pendingProducts")) {
+      $("pendingProducts").textContent = error.message;
+    }
   }
 }
 
-// APPROVE OR REJECT SELLER PRODUCT
 async function reviewSellerProduct(id, status) {
   if (!confirm(`Are you sure you want to ${status} this product?`)) {
     return;
   }
 
   try {
+    requireDatabase();
+
     const { error } = await db
       .from("products")
       .update({
@@ -413,7 +606,8 @@ async function reviewSellerProduct(id, status) {
   }
 }
 
-// CUSTOMER MESSAGES: LOAD CONVERSATIONS
+// CUSTOMER MESSAGES
+
 async function loadConversations() {
   try {
     requireDatabase();
@@ -426,11 +620,20 @@ async function loadConversations() {
     if (error) throw error;
 
     const conversations = data || [];
-    $("messageCount").textContent = conversations.length;
+    setText("messageCount", conversations.length);
+    setText("messageShortcutCount", conversations.length);
 
-    $("adminConversations").innerHTML = conversations.length
+    const container = $("adminConversations");
+    if (!container) return;
+
+    container.innerHTML = conversations.length
       ? conversations.map(conversation => `
-        <div style="padding:12px;margin-bottom:10px;border:1px solid #ddd;border-radius:10px;">
+        <div style="
+          padding:12px;
+          margin-bottom:10px;
+          border:1px solid #ddd;
+          border-radius:10px;
+        ">
           <strong>${escapeHtml(conversation.customer_name)}</strong>
           <p>Phone: ${escapeHtml(conversation.customer_phone)}</p>
           <p>Product: ${escapeHtml(conversation.product_name)}</p>
@@ -442,50 +645,59 @@ async function loadConversations() {
       `).join("")
       : "<p>No customer messages yet.</p>";
 
-    document.querySelectorAll("[data-open-conversation]").forEach(button => {
+    container.querySelectorAll("[data-open-conversation]").forEach(button => {
       button.onclick = () =>
         openConversation(button.dataset.openConversation);
     });
 
   } catch (error) {
-    $("adminConversations").textContent = error.message;
+    if ($("adminConversations")) {
+      $("adminConversations").textContent = error.message;
+    }
   }
 }
 
-// OPEN ONE CUSTOMER CONVERSATION
+// OPEN A CUSTOMER CONVERSATION
+
 async function openConversation(id) {
   try {
     requireDatabase();
 
     selectedConversationId = id;
 
-    const { data: conversation, error: conversationError } = await db
+    const { data: conversation, error } = await db
       .from("chili_conversations")
       .select("customer_name, customer_phone, product_name")
       .eq("id", id)
       .single();
 
-    if (conversationError) throw conversationError;
+    if (error) throw error;
 
-    $("conversationChat").style.display = "block";
-    $("conversationTitle").textContent =
-      `${conversation.customer_name} — ${conversation.product_name}`;
+    if ($("conversationChat")) {
+      $("conversationChat").style.display = "block";
+    }
 
-    $("replyMessage").textContent = "Loading messages...";
+    setText(
+      "conversationTitle",
+      `${conversation.customer_name} — ${conversation.product_name}`
+    );
+
+    setText("replyMessage", "Loading messages...");
 
     await loadConversationMessages();
 
-    $("conversationChat").scrollIntoView({
+    $("conversationChat")?.scrollIntoView({
       behavior: "smooth",
       block: "start"
     });
 
   } catch (error) {
-    $("replyMessage").textContent = error.message;
+    setText("replyMessage", error.message);
   }
 }
 
-// LOAD MESSAGES IN THE SELECTED CONVERSATION
+// LOAD MESSAGES IN SELECTED CONVERSATION
+
 async function loadConversationMessages() {
   if (!selectedConversationId) return;
 
@@ -497,11 +709,16 @@ async function loadConversationMessages() {
 
   if (error) throw error;
 
-  $("conversationMessages").innerHTML = data?.length
+  const container = $("conversationMessages");
+  if (!container) return;
+
+  container.innerHTML = data?.length
     ? data.map(item => `
       <div style="
         max-width:85%;
-        margin:10px ${item.sender === "owner" ? "0 0 10px auto" : "0 auto 10px 0"};
+        margin:10px ${item.sender === "owner"
+          ? "0 0 10px auto"
+          : "0 auto 10px 0"};
         padding:10px;
         border-radius:10px;
         background:${item.sender === "owner" ? "#dcecff" : "#ffffff"};
@@ -514,23 +731,24 @@ async function loadConversationMessages() {
     `).join("")
     : "<p>No messages in this conversation.</p>";
 
-  $("replyMessage").textContent = "";
+  setText("replyMessage", "");
 }
 
-// OWNER SENDS REPLY
-$("adminReplyForm").addEventListener("submit", async event => {
+// OWNER REPLIES TO CUSTOMER
+
+on("adminReplyForm", "submit", async event => {
   event.preventDefault();
 
   const message = $("adminReplyText").value.trim();
 
   if (!selectedConversationId) {
-    $("replyMessage").textContent = "Open a conversation first.";
+    setText("replyMessage", "Open a conversation first.");
     return;
   }
 
   if (!message) return;
 
-  $("replyMessage").textContent = "Sending reply...";
+  setText("replyMessage", "Sending reply...");
 
   try {
     requireDatabase();
@@ -539,6 +757,7 @@ $("adminReplyForm").addEventListener("submit", async event => {
       await db.auth.getSession();
 
     if (sessionError) throw sessionError;
+
     if (!sessionData.session) {
       throw new Error("Please sign in again.");
     }
@@ -548,38 +767,41 @@ $("adminReplyForm").addEventListener("submit", async event => {
       .insert({
         conversation_id: selectedConversationId,
         sender: "owner",
-        message: message
+        message
       });
 
     if (error) throw error;
 
     $("adminReplyText").value = "";
-    $("replyMessage").textContent = "Reply sent successfully!";
+    setText("replyMessage", "Reply sent successfully!");
 
     await loadConversationMessages();
     await loadConversations();
 
   } catch (error) {
-    $("replyMessage").textContent = error.message;
+    setText("replyMessage", error.message);
   }
 });
 
 // REFRESH BUTTONS
-$("refreshBtn").addEventListener("click", loadProducts);
-$("refreshOrders").addEventListener("click", loadOrders);
-$("refreshPending").addEventListener("click", loadPendingProducts);
-$("refreshMessages").addEventListener("click", async () => {
+
+on("refreshBtn", "click", loadProducts);
+on("refreshOrders", "click", loadOrders);
+on("refreshPending", "click", loadPendingProducts);
+
+on("refreshMessages", "click", async () => {
   await loadConversations();
 
   if (selectedConversationId) {
     try {
       await loadConversationMessages();
     } catch (error) {
-      $("replyMessage").textContent = error.message;
+      setText("replyMessage", error.message);
     }
   }
 });
 
-// START ADMIN
+// START OWNER DASHBOARD
+
 checkSession();
-                               
+      
