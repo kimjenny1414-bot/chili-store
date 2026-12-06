@@ -4,208 +4,250 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#126fe5">
-<title>CHILI Admin</title>
+<meta name="theme-color" content="#0866e9">
+<title>CHILI Owner Dashboard</title>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="admin.css">
+<style>
+.owner-header {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;background:#0866e9;color:white;padding:17px 5%;
+}
+.owner-brand {font-size:27px;font-weight:900;color:white;text-decoration:none}
+.owner-brand small {display:block;font-size:14px;font-weight:600}
+.owner-actions {display:flex;align-items:center;gap:10px}
+.owner-icon {font-size:24px;color:white}
+.welcome-card {background:white;border-radius:20px;padding:20px;margin-bottom:18px}
+.owner-stats {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.owner-stat {padding:19px 15px;border-radius:19px;color:white;min-height:115px}
+.owner-stat strong {display:block;font-size:27px;margin:9px 0}
+.stat-blue {background:linear-gradient(135deg,#1686ff,#0754d9)}
+.stat-green {background:linear-gradient(135deg,#16ce70,#009b55)}
+.stat-purple {background:linear-gradient(135deg,#ae42f5,#7020d7)}
+.stat-orange {background:linear-gradient(135deg,#ffbd25,#f18400)}
+.sales-card {background:white;border-radius:20px;padding:20px;margin-bottom:20px}
+.sales-placeholder {height:145px;display:flex;align-items:center;justify-content:center;color:#8793a8;background:linear-gradient(180deg,#f2f7ff,#fff);border-radius:12px;text-align:center}
+.owner-shortcuts {display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0}
+.owner-shortcut {min-height:105px;border-radius:17px;color:white;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:9px;font-weight:700}
+.owner-shortcut span {font-size:27px;margin-bottom:6px}
+.short-blue {background:linear-gradient(140deg,#168bff,#0754d9)}
+.short-green {background:linear-gradient(140deg,#17ce72,#009b55)}
+.short-purple {background:linear-gradient(140deg,#ad42f4,#7120d7)}
+.short-orange {background:linear-gradient(140deg,#ffbd25,#ef8300)}
+.short-teal {background:linear-gradient(140deg,#20cbb9,#009b94)}
+.short-dark {background:linear-gradient(140deg,#234d9b,#102b67)}
+.owner-section {scroll-margin-top:15px}
+.owner-bottom-nav {display:none}
+@media(max-width:700px) {
+ .owner-header {padding:14px}
+ .owner-brand {font-size:25px}
+ .owner-stats {gap:10px}
+ .owner-stat {padding:15px 12px;min-height:105px}
+ .owner-stat strong {font-size:25px}
+ .owner-shortcuts {grid-template-columns:repeat(2,1fr);gap:10px}
+ .owner-shortcut {min-height:95px}
+ .owner-bottom-nav {
+   display:flex;position:fixed;bottom:0;left:0;right:0;
+   z-index:1000;background:white;border-top:1px solid #e1e6ef;
+   justify-content:space-around;padding:9px 3px calc(9px + env(safe-area-inset-bottom));
+ }
+ .owner-bottom-nav a {text-decoration:none;color:#263247;text-align:center;font-size:12px;font-weight:700}
+ .owner-bottom-nav span {display:block;font-size:22px;margin-bottom:3px}
+ .admin-main {padding-bottom:85px}
+}
+</style>
 </head>
 
 <body class="admin-body">
 
-<header class="topbar">
-<a class="brand" href="index.html">
-🔥 CHILI <span class="admin-word">ADMIN</span>
-</a>
-<button id="logoutBtn" class="install hidden">Sign out</button>
+<header class="owner-header">
+  <a class="owner-brand" href="index.html">🛍️ CHILI
+    <small>Owner Dashboard</small>
+  </a>
+  <div class="owner-actions">
+    <span class="owner-icon">♧</span>
+    <button id="logoutBtn" class="install hidden">Sign out</button>
+  </div>
 </header>
 
 <main class="admin-main">
 
 <section id="loginPanel" class="panel login-panel">
-<h1>Owner sign in</h1>
-<p class="muted">Sign in to securely manage your CHILI store.</p>
-
-<form id="loginForm">
-<label>
-Email
-<input type="email" id="email" required autocomplete="username" placeholder="owner@example.com">
-</label>
-
-<label>
-Password
-<input type="password" id="password" required autocomplete="current-password" placeholder="Your password">
-</label>
-
-<button class="primary" type="submit">Sign in</button>
-<p id="loginError" class="error" role="alert"></p>
-</form>
+  <h1>Owner sign in</h1>
+  <p class="muted">Sign in to securely manage your CHILI store.</p>
+  <form id="loginForm">
+    <label>Email
+      <input type="email" id="email" required autocomplete="username" placeholder="Owner email">
+    </label>
+    <label>Password
+      <input type="password" id="password" required autocomplete="current-password" placeholder="Your password">
+    </label>
+    <button class="primary" type="submit">Sign in</button>
+    <p id="loginError" class="error" role="alert"></p>
+  </form>
 </section>
 
 <section id="dashboard" class="hidden">
 
-<div class="admin-welcome">
-<div>
-<p class="eyebrow">STORE MANAGEMENT</p>
-<h1>Welcome, Owner</h1>
-<p class="muted">Manage products and customer orders.</p>
-</div>
+  <section class="welcome-card">
+    <h1>👑 Welcome back, Owner!</h1>
+    <p class="muted">Here's your CHILI store overview.</p>
+    <a class="store-link" href="index.html">Visit Store ↗</a>
+    <a class="store-link" href="seller-approvals.html">Seller Applications ↗</a>
+  </section>
 
-<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-<a class="store-link" href="index.html">View store ↗</a>
-<a class="store-link" href="seller-approvals.html">Seller Applications ↗</a>
-</div>
-</div>
-
-<div class="stats">
-<div class="panel">
-<span>Products</span>
-<strong id="productCount">0</strong>
-</div>
-
-<div class="panel">
-<span>Orders</span>
-<strong id="orderCount">0</strong>
-</div>
-</div>
-<section class="panel" style="margin-bottom:20px;">
-  <div class="panel-heading">
-    <div>
-      <h2>Seller Product Approvals</h2>
-      <p class="muted">Review products submitted by sellers.</p>
+  <div class="owner-stats">
+    <div class="owner-stat stat-blue">
+      🛒 <strong id="orderCount">0</strong>
+      Total Orders
     </div>
-    <button id="refreshPending" class="secondary" type="button">
-      Refresh
-    </button>
-  </div>
-
-  <p>Pending products: <strong id="pendingCount">0</strong></p>
-
-  <div id="pendingProducts" class="admin-list">
-    <p>Loading pending products...</p>
-  </div>
-</section>
-<div class="admin-grid">
-
-<section class="panel">
-<h2 id="formTitle">Add a product</h2>
-
-<form id="productForm" class="product-form">
-
-<input type="hidden" id="productId">
-
-<label>
-Product name
-<input id="productName" required maxlength="100" placeholder="e.g. Wireless headphones">
-</label>
-
-<label>
-Category
-<select id="productCategory">
-<option>Fashion</option>
-<option>Electronics</option>
-<option>Beauty</option>
-<option>Accessories</option>
-<option>Home</option>
-<option>Other</option>
-</select>
-</label>
-
-<label>
-Price (LYD)
-<input id="productPrice" type="number" min="0.01" step="0.01" required placeholder="85">
-</label>
-
-<label>
-Stock quantity
-<input id="productStock" type="number" min="0" step="1" value="0" required>
-</label>
-
-<label>
-Description
-<textarea id="productDescription" maxlength="500" placeholder="Describe your product"></textarea>
-</label>
-
-<label>
-Product photo
-<input id="productImage" type="file" accept="image/*">
-</label>
-
-<div class="form-actions">
-<button class="primary" type="submit">Save product</button>
-<button id="cancelEdit" class="secondary hidden" type="button">Cancel edit</button>
-</div>
-
-<p id="productMessage" class="message" role="status"></p>
-</form>
-</section>
-
-<section class="panel">
-<div class="panel-heading">
-<h2>Your products</h2>
-<button id="refreshBtn" class="secondary">Refresh</button>
-</div>
-
-<div id="adminProducts" class="admin-list"></div>
-</section>
-
-</div>
-
-<section class="panel" style="margin-bottom:20px;">
-  <div class="panel-heading">
-    <div>
-      <h2>💬 Customer Messages</h2>
-      <p class="muted">Read customer questions and reply about products.</p>
+    <div class="owner-stat stat-green">
+      👥 <strong id="customerCount">—</strong>
+      Total Customers
     </div>
-    <button id="refreshMessages" class="secondary" type="button">
-      Refresh
-    </button>
-  </div>
-
-  <p>Conversations: <strong id="messageCount">0</strong></p>
-
-  <div id="adminConversations" class="admin-list">
-    <p>Customer conversations will appear here.</p>
-  </div>
-
-  <div id="conversationChat" style="display:none;margin-top:20px;">
-    <h3 id="conversationTitle">Conversation</h3>
-
-    <div id="conversationMessages"
-      style="padding:12px;background:#f5f8fd;border-radius:10px;min-height:100px;margin-bottom:12px;">
+    <div class="owner-stat stat-purple">
+      💰 <strong id="revenueCount">—</strong>
+      Total Revenue
     </div>
+    <div class="owner-stat stat-orange">
+      % <strong id="commissionCount">—</strong>
+      Commission
+    </div>
+  </div>
 
-    <form id="adminReplyForm">
-      <textarea id="adminReplyText"
-        required maxlength="2000"
-        placeholder="Write your reply..."
-        style="width:100%;min-height:80px;"></textarea>
+  <section class="sales-card">
+    <h2>📊 Sales Overview</h2>
+    <p class="muted">Sales information will be connected to your real orders.</p>
+    <div id="salesChart" class="sales-placeholder">
+      Sales chart will appear here.
+    </div>
+  </section>
 
-      <button class="primary" type="submit">Send Reply</button>
-      <p id="replyMessage" role="status"></p>
+  <div class="owner-shortcuts">
+    <a class="owner-shortcut short-blue" href="#productsSection">
+      <span>📦</span>Products<small>Manage</small>
+    </a>
+    <a class="owner-shortcut short-green" href="seller-approvals.html">
+      <span>👥</span>Sellers<small>Manage</small>
+    </a>
+    <a class="owner-shortcut short-purple" href="#messagesSection">
+      <span>💬</span>Messages<small id="messageShortcutCount">(0)</small>
+    </a>
+    <a class="owner-shortcut short-orange" href="#ordersSection">
+      <span>💳</span>Payments<small>Orders</small>
+    </a>
+    <a class="owner-shortcut short-dark" href="#salesChart">
+      <span>📊</span>Analytics
+    </a>
+    <a class="owner-shortcut short-teal" href="#ordersSection">
+      <span>🛡️</span>Orders<small>Management</small>
+    </a>
+    <a class="owner-shortcut short-purple" href="#commissionCount">
+      <span>％</span>Commission<small>Report</small>
+    </a>
+    <a class="owner-shortcut short-dark" href="#settingsSection">
+      <span>⚙️</span>Settings
+    </a>
+  </div>
+
+  <section id="productsSection" class="owner-section panel">
+    <h2>📦 Add a product</h2>
+    <form id="productForm" class="product-form">
+      <input type="hidden" id="productId">
+      <label>Product name
+        <input id="productName" required maxlength="100" placeholder="Product name">
+      </label>
+      <label>Category
+        <select id="productCategory">
+          <option>Fashion</option><option>Electronics</option>
+          <option>Beauty</option><option>Accessories</option>
+          <option>Home</option><option>Other</option>
+        </select>
+      </label>
+      <label>Price (LYD)
+        <input id="productPrice" type="number" min="0.01" step="0.01" required>
+      </label>
+      <label>Stock quantity
+        <input id="productStock" type="number" min="0" step="1" value="0" required>
+      </label>
+      <label>Description
+        <textarea id="productDescription" maxlength="500"></textarea>
+      </label>
+      <label>Product photo
+        <input id="productImage" type="file" accept="image/*">
+      </label>
+      <div class="form-actions">
+        <button class="primary" type="submit">Save product</button>
+        <button id="cancelEdit" class="secondary hidden" type="button">Cancel edit</button>
+      </div>
+      <p id="productMessage" class="message" role="status"></p>
     </form>
-  </div>
-</section>
-  
-<section class="panel orders-panel">
-<div class="panel-heading">
-<h2>Customer orders</h2>
-<button id="refreshOrders" class="secondary">Refresh</button>
-</div>
+  </section>
 
-<div id="adminOrders" class="orders-list"></div>
-</section>
+  <section class="panel">
+    <div class="panel-heading">
+      <h2>Your Products</h2>
+      <button id="refreshBtn" class="secondary" type="button">Refresh</button>
+    </div>
+    <p>Products: <strong id="productCount">0</strong></p>
+    <div id="adminProducts" class="admin-list"></div>
+  </section>
+
+  <section class="panel owner-section">
+    <div class="panel-heading">
+      <h2>Seller Product Approvals</h2>
+      <button id="refreshPending" class="secondary" type="button">Refresh</button>
+    </div>
+    <p>Pending products: <strong id="pendingCount">0</strong></p>
+    <div id="pendingProducts" class="admin-list"></div>
+  </section>
+
+  <section id="messagesSection" class="panel owner-section">
+    <div class="panel-heading">
+      <h2>💬 Customer Messages</h2>
+      <button id="refreshMessages" class="secondary" type="button">Refresh</button>
+    </div>
+    <p>Conversations: <strong id="messageCount">0</strong></p>
+    <div id="adminConversations" class="admin-list"></div>
+    <div id="conversationChat" style="display:none;margin-top:20px">
+      <h3 id="conversationTitle">Conversation</h3>
+      <div id="conversationMessages" style="padding:12px;background:#f5f8fd;border-radius:10px;min-height:100px;margin-bottom:12px"></div>
+      <form id="adminReplyForm">
+        <textarea id="adminReplyText" required maxlength="2000" placeholder="Write your reply..." style="width:100%;min-height:80px"></textarea>
+        <button class="primary" type="submit">Send Reply</button>
+        <p id="replyMessage" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <section id="ordersSection" class="panel owner-section">
+    <div class="panel-heading">
+      <h2>🛒 Recent Customer Orders</h2>
+      <button id="refreshOrders" class="secondary" type="button">Refresh</button>
+    </div>
+    <div id="adminOrders" class="orders-list"></div>
+  </section>
+
+  <section id="settingsSection" class="panel owner-section">
+    <h2>⚙️ Store Settings</h2>
+    <p class="muted">Manage your store through the owner controls.</p>
+    <a class="store-link" href="seller-approvals.html">Seller Applications</a>
+    <a class="store-link" href="index.html">Open Store</a>
+  </section>
 
 </section>
 </main>
 
+<nav class="owner-bottom-nav">
+  <a href="#dashboard"><span>🏠</span>Dashboard</a>
+  <a href="#productsSection"><span>📦</span>Products</a>
+  <a href="#ordersSection"><span>🛒</span>Orders</a>
+  <a href="#messagesSection"><span>💬</span>Messages</a>
+  <a href="#settingsSection"><span>•••</span>More</a>
+</nav>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script>
-window.addEventListener("error", function(event) {
-  alert("CHILI ERROR: " + event.message);
-});
-</script>
-<script src="admin.js?v=6"></script>
-
+<script src="admin.js?v=7"></script>
 </body>
 </html>
