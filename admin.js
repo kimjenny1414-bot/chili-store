@@ -760,4 +760,153 @@
 
       if (error) throw error;
 
-      $("adminReplyText").value
+      $("adminReplyText").value = "";
+      showMessage("replyMessage", "Reply sent.");
+
+      await loadConversationMessages();
+
+    } catch (error) {
+      showMessage("replyMessage", error.message, true);
+    }
+  }
+
+  // ------------------------------
+  // STORE SETTINGS
+  // ------------------------------
+
+  async function loadSettings() {
+    requireDatabase();
+
+    const { data: userData, error: userError } =
+      await db.auth.getUser();
+
+    if (userError) throw userError;
+    if (!userData.user) return;
+
+    const { data, error } = await db
+      .from("store_settings")
+      .select("*")
+      .eq("owner_id", userData.user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) return;
+
+    $("storeName").value = data.store_name || "";
+    $("storePhone").value = data.phone || "";
+    $("storeWhatsapp").value = data.whatsapp || "";
+    $("storeAddress").value = data.address || "";
+    $("storeLogoUrl").value = data.logo_url || "";
+
+    if (data.logo_url) {
+      $("storeLogoPreview").src = data.logo_url;
+      $("storeLogoPreview").style.display = "block";
+    }
+  }
+
+  async function saveSettings(event) {
+    event.preventDefault();
+
+    try {
+      requireDatabase();
+
+      const { data: userData, error: userError } =
+        await db.auth.getUser();
+
+      if (userError) throw userError;
+      if (!userData.user) throw new Error("Please sign in again.");
+
+      let logoUrl = $("storeLogoUrl").value;
+      const logoFile = $("storeLogoFile").files[0];
+
+      if (logoFile) {
+        logoUrl = await uploadImage(logoFile, "store-logos");
+      }
+
+      const settings = {
+        owner_id: userData.user.id,
+        store_name: $("storeName").value.trim(),
+        phone: $("storePhone").value.trim(),
+        whatsapp: $("storeWhatsapp").value.trim(),
+        address: $("storeAddress").value.trim(),
+        logo_url: logoUrl,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await db
+        .from("store_settings")
+        .upsert(settings, { onConflict: "owner_id" });
+
+      if (error) throw error;
+
+      $("storeLogoUrl").value = logoUrl;
+
+      if (logoUrl) {
+        $("storeLogoPreview").src = logoUrl;
+        $("storeLogoPreview").style.display = "block";
+      }
+
+      showMessage("settingsMessage", "Store settings saved.");
+
+    } catch (error) {
+      console.error("Settings save failed:", error);
+      showMessage("settingsMessage", error.message, true);
+    }
+  }
+
+  // ------------------------------
+  // BUTTON EVENTS
+  // ------------------------------
+
+  function bindEvents() {
+    $("loginForm")?.addEventListener("submit", handleLogin);
+    $("logoutBtn")?.addEventListener("click", handleLogout);
+
+    $("productForm")?.addEventListener("submit", saveProduct);
+    $("cancelEdit")?.addEventListener("click", resetProductForm);
+
+    $("refreshBtn")?.addEventListener("click", () => {
+      loadProducts().catch(error => alert(error.message));
+    });
+
+    $("refreshPending")?.addEventListener("click", () => {
+      loadProducts().catch(error => alert(error.message));
+    });
+
+    $("refreshOrders")?.addEventListener("click", () => {
+      loadOrders().catch(error => alert(error.message));
+    });
+
+    $("refreshMessages")?.addEventListener("click", () => {
+      loadConversations().catch(error => alert(error.message));
+    });
+
+    $("adminReplyForm")?.addEventListener("submit", sendAdminReply);
+    $("settingsForm")?.addEventListener("submit", saveSettings);
+
+    $("storeLogoFile")?.addEventListener("change", event => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      $("storeLogoPreview").src = URL.createObjectURL(file);
+      $("storeLogoPreview").style.display = "block";
+    });
+  }
+
+  // ------------------------------
+  // START
+  // ------------------------------
+
+  async function start() {
+    bindEvents();
+    await checkSession();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+
+})();
+
