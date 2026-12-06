@@ -9,21 +9,16 @@
     : null;
 
   const $ = id => document.getElementById(id);
+  const COMMISSION_RATE = 0.10;
 
   let currentProducts = [];
   let currentOrders = [];
   let currentConversations = [];
   let selectedConversationId = null;
 
-  const COMMISSION_RATE = 0.10;
-
-  function showMessage(id, message, isError = false) {
-    const element = $(id);
-    if (!element) return;
-
-    element.textContent = message;
-    element.style.color = isError ? "#dc2626" : "#15803d";
-  }
+  // ------------------------------
+  // GENERAL HELPERS
+  // ------------------------------
 
   function requireDatabase() {
     if (!db) {
@@ -31,6 +26,14 @@
         "Supabase is not configured. Check config.js and the Supabase script."
       );
     }
+  }
+
+  function showMessage(id, message, isError = false) {
+    const element = $(id);
+    if (!element) return;
+
+    element.textContent = message;
+    element.style.color = isError ? "#dc2626" : "#15803d";
   }
 
   function money(value) {
@@ -47,43 +50,48 @@
     })[character]);
   }
 
-  
-function showLogin() {
-  const login = $("loginPanel");
-  const dashboard = $("dashboard");
+  function showLogin() {
+    const login = $("loginPanel");
+    const dashboard = $("dashboard");
 
-  if (login) {
-    login.hidden = false;
-    login.classList.remove("hidden");
-    login.style.display = "block";
+    if (login) {
+      login.hidden = false;
+      login.classList.remove("hidden");
+      login.style.display = "block";
+    }
+
+    if (dashboard) {
+      dashboard.hidden = true;
+      dashboard.classList.add("hidden");
+      dashboard.style.display = "none";
+    }
   }
 
-  if (dashboard) {
-    dashboard.hidden = true;
-    dashboard.classList.add("hidden");
-    dashboard.style.display = "none";
-  }
-}
+  function showDashboard() {
+    const login = $("loginPanel");
+    const dashboard = $("dashboard");
 
-function showDashboard() {
-  const login = $("loginPanel");
-  const dashboard = $("dashboard");
+    if (login) {
+      login.hidden = true;
+      login.classList.add("hidden");
+      login.style.display = "none";
+    }
 
-  if (login) {
-    login.hidden = true;
-    login.classList.add("hidden");
-    login.style.display = "none";
+    if (dashboard) {
+      dashboard.hidden = false;
+      dashboard.classList.remove("hidden");
+      dashboard.style.display = "block";
+    }
   }
 
-  if (dashboard) {
-    dashboard.hidden = false;
-    dashboard.classList.remove("hidden");
-    dashboard.style.display = "block";
-  }
-}
+  // ------------------------------
+  // LOGIN AND LOGOUT
+  // ------------------------------
+
   async function checkSession() {
-  try {
-    requireDatabase();
+    try {
+      requireDatabase();
+
       const { data, error } = await db.auth.getSession();
       if (error) throw error;
 
@@ -105,19 +113,16 @@ function showDashboard() {
 
     const email = $("email")?.value.trim();
     const password = $("password")?.value;
+    const button = $("loginForm")?.querySelector('button[type="submit"]');
 
     if (!email || !password) {
       showMessage("loginError", "Enter your email and password.", true);
       return;
     }
 
-    const loginButton = $("loginForm")?.querySelector(
-      'button[type="submit"], button:not([type])'
-    );
-
-    if (loginButton) {
-      loginButton.disabled = true;
-      loginButton.textContent = "Logging in...";
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Signing in...";
     }
 
     try {
@@ -129,22 +134,22 @@ function showDashboard() {
       });
 
       if (error) throw error;
-      if (!data.session) {
-        throw new Error("Login was not completed. Please try again.");
-      }
+      if (!data.session) throw new Error("Login was not completed.");
 
       showDashboard();
       showMessage("loginError", "");
 
       await loadDashboard();
+      await loadSettings();
+
     } catch (error) {
       console.error("Login failed:", error);
       showLogin();
       showMessage("loginError", error.message, true);
     } finally {
-      if (loginButton) {
-        loginButton.disabled = false;
-        loginButton.textContent = "Login";
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Sign in";
       }
     }
   }
@@ -157,97 +162,137 @@ function showDashboard() {
       if (error) throw error;
 
       showLogin();
+      $("loginForm")?.reset();
+
     } catch (error) {
       alert("Could not log out: " + error.message);
     }
   }
 
-  function showPage(pageName) {
-    const pages = [
-      "homePage",
-      "productsPage",
-      "ordersPage",
-      "messagesPage",
-      "settingsPage"
-    ];
-
-    pages.forEach(id => {
-      const page = $(id);
-      if (page) page.style.display = "none";
-    });
-
-    const selectedPage = $(pageName + "Page");
-    if (selectedPage) selectedPage.style.display = "block";
-
-    document.querySelectorAll("[data-go]").forEach(button => {
-      button.classList.toggle(
-        "active",
-        button.dataset.go === pageName
-      );
-    });
-  }
-
-  window.CHILIShowAdminPage = showPage;
-
-  function bindNavigation() {
-    document.querySelectorAll("[data-go]").forEach(button => {
-      button.addEventListener("click", () => {
-        showPage(button.dataset.go);
-      });
-    });
-  }
+  // ------------------------------
+  // DASHBOARD OVERVIEW
+  // ------------------------------
 
   async function loadDashboard() {
-    try {
-      requireDatabase();
+    requireDatabase();
 
-      await Promise.all([
-        loadProducts(),
-        loadOrders(),
-        loadConversations()
-      ]);
+    const results = await Promise.allSettled([
+      loadProducts(),
+      loadOrders(),
+      loadConversations()
+    ]);
 
-      updateDashboardStats();
-    } catch (error) {
-      console.error("Dashboard loading failed:", error);
-    }
+    results.forEach((result, index) => {
+      if (result.status === "rejected") {
+        console.error("Dashboard section failed:", index, result.reason);
+      }
+    });
+
+    updateDashboardStats();
+    renderSalesChart();
   }
 
   function updateDashboardStats() {
-    const productCount = currentProducts.length;
-    const orderCount = currentOrders.length;
-    const conversationCount = currentConversations.length;
+    const totalSales = currentOrders.reduce(
+      (sum, order) => sum + Number(order.total || 0),
+      0
+    );
 
-    const totalSales = currentOrders.reduce((sum, order) => {
-      return sum + Number(order.total || 0);
-    }, 0);
+    const customers = new Set(
+      currentOrders
+        .map(order => order.phone || order.customer_name)
+        .filter(Boolean)
+    );
 
-    const commission = totalSales * COMMISSION_RATE;
+    if ($("orderCount")) {
+      $("orderCount").textContent = currentOrders.length;
+    }
 
-    if ($("statProducts")) $("statProducts").textContent = productCount;
-    if ($("statOrders")) $("statOrders").textContent = orderCount;
-    if ($("statMessages")) $("statMessages").textContent = conversationCount;
-    if ($("statSales")) $("statSales").textContent = money(totalSales);
-    if ($("statCommission")) {
-      $("statCommission").textContent = money(commission);
+    if ($("revenueCount")) {
+      $("revenueCount").textContent = money(totalSales) + " د.ل";
+    }
+
+    if ($("customerCount")) {
+      $("customerCount").textContent = customers.size;
+    }
+
+    if ($("commissionCount")) {
+      $("commissionCount").textContent =
+        money(totalSales * COMMISSION_RATE) + " د.ل";
     }
 
     if ($("productCount")) {
-      $("productCount").textContent = productCount;
+      $("productCount").textContent = currentProducts.length;
     }
 
     if ($("messageCount")) {
-      $("messageCount").textContent = conversationCount;
+      $("messageCount").textContent = currentConversations.length;
     }
 
     if ($("messageShortcutCount")) {
-      $("messageShortcutCount").textContent = conversationCount;
+      $("messageShortcutCount").textContent =
+        currentConversations.length + " conversations";
     }
   }
 
-  // PART 1 ENDS HERE.
-  // PART 2 WILL CONTINUE BELOW THIS LINE.
-  
+  function renderSalesChart() {
+    const container = $("salesChart");
+    if (!container) return;
+
+    const days = [];
+
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+
+      days.push({
+        key: date.toDateString(),
+        label: date.toLocaleDateString(undefined, {
+          weekday: "short"
+        }),
+        total: 0
+      });
+    }
+
+    currentOrders.forEach(order => {
+      const date = new Date(order.created_at);
+      const day = days.find(item => item.key === date.toDateString());
+
+      if (day) day.total += Number(order.total || 0);
+    });
+
+    const highest = Math.max(...days.map(day => day.total), 1);
+
+    container.innerHTML = `
+      <div style="display:flex;align-items:end;gap:9px;height:145px">
+        ${days.map(day => {
+          const height = Math.max(5, day.total / highest * 105);
+
+          return `
+            <div style="flex:1;min-width:0;text-align:center">
+              <div style="font-size:10px;color:#fff;margin-bottom:5px">
+                ${money(day.total)}
+              </div>
+              <div style="
+                height:${height}px;
+                background:#fff;
+                opacity:.9;
+                border-radius:7px 7px 0 0;
+              "></div>
+              <small style="display:block;color:#fff;margin-top:7px">
+                ${escapeHTML(day.label)}
+              </small>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  // ------------------------------
+  // PRODUCTS
+  // ------------------------------
+
   async function loadProducts() {
     requireDatabase();
 
@@ -259,6 +304,7 @@ function showDashboard() {
     if (error) throw error;
 
     currentProducts = data || [];
+
     renderProducts();
     renderPendingProducts();
     updateDashboardStats();
@@ -274,22 +320,32 @@ function showDashboard() {
     }
 
     container.innerHTML = currentProducts.map(product => `
-      <article class="admin-product">
-        <img
-          src="${escapeHTML(product.image_url || "")}"
-          alt="${escapeHTML(product.name)}"
-          style="width:70px;height:70px;object-fit:cover;border-radius:10px"
-        >
-
-        <div>
-          <strong>${escapeHTML(product.name)}</strong>
-          <p>Price: ${money(product.price)}</p>
-          <p>Stock: ${Number(product.stock || 0)}</p>
-          <p>Status: ${escapeHTML(product.approval_status || "approved")}</p>
+      <article class="admin-product-card">
+        <div class="admin-product-photo">
+          ${
+            product.image_url
+              ? `<img src="${escapeHTML(product.image_url)}" alt="${escapeHTML(product.name)}">`
+              : `<div class="admin-no-photo">📦</div>`
+          }
         </div>
 
-        <button type="button" data-edit="${product.id}">Edit</button>
-        <button type="button" data-delete="${product.id}">Delete</button>
+        <div class="admin-product-details">
+          <h3>${escapeHTML(product.name)}</h3>
+          <p class="admin-product-price">
+            ${money(product.price)} د.ل
+          </p>
+          <p>Stock: ${Number(product.stock || 0)}</p>
+          <p>Status: ${escapeHTML(product.approval_status || "approved")}</p>
+
+          <div class="admin-product-actions">
+            <button type="button" data-edit="${escapeHTML(product.id)}">
+              Edit
+            </button>
+            <button type="button" data-delete="${escapeHTML(product.id)}">
+              Delete
+            </button>
+          </div>
+        </div>
       </article>
     `).join("");
 
@@ -310,8 +366,8 @@ function showDashboard() {
     const container = $("pendingProducts");
     if (!container) return;
 
-    const pending = currentProducts.filter(product =>
-      product.approval_status === "pending"
+    const pending = currentProducts.filter(
+      product => product.approval_status === "pending"
     );
 
     if ($("pendingCount")) {
@@ -324,20 +380,14 @@ function showDashboard() {
     }
 
     container.innerHTML = pending.map(product => `
-      <article class="admin-product">
-        <div>
-          <strong>${escapeHTML(product.name)}</strong>
-          <p>Price: ${money(product.price)}</p>
-          <p>${escapeHTML(product.description || "")}</p>
-        </div>
-
-        <button type="button" data-approve="${product.id}">
-          Approve
-        </button>
-
-        <button type="button" data-reject="${product.id}">
-          Reject
-        </button>
+      <article class="panel">
+        <strong>${escapeHTML(product.name)}</strong>
+        <p>${money(product.price)} د.ل</p>
+        <p>${escapeHTML(product.description || "")}</p>
+        <button class="primary" type="button"
+          data-approve="${escapeHTML(product.id)}">Approve</button>
+        <button class="secondary" type="button"
+          data-reject="${escapeHTML(product.id)}">Reject</button>
       </article>
     `).join("");
 
@@ -356,8 +406,6 @@ function showDashboard() {
 
   async function updateProductApproval(id, status) {
     try {
-      requireDatabase();
-
       const { error } = await db
         .from("products")
         .update({ approval_status: status })
@@ -373,56 +421,48 @@ function showDashboard() {
   }
 
   function editProduct(id) {
-    const product = currentProducts.find(item =>
-      String(item.id) === String(id)
+    const product = currentProducts.find(
+      item => String(item.id) === String(id)
     );
 
     if (!product) return;
 
-    if ($("productId")) $("productId").value = product.id;
-    if ($("productName")) $("productName").value = product.name || "";
-    if ($("productCategory")) {
-      $("productCategory").value = product.category || "";
-    }
-    if ($("productPrice")) $("productPrice").value = product.price || "";
-    if ($("productStock")) $("productStock").value = product.stock || 0;
-    if ($("productDescription")) {
-      $("productDescription").value = product.description || "";
-    }
+    $("productId").value = product.id;
+    $("productName").value = product.name || "";
+    $("productCategory").value = product.category || "Other";
+    $("productPrice").value = product.price || "";
+    $("productStock").value = product.stock || 0;
+    $("productDescription").value = product.description || "";
 
-    if ($("formTitle")) $("formTitle").textContent = "Edit product";
-
-    if ($("productFormSection")) {
-      $("productFormSection").style.display = "block";
-      $("productFormSection").scrollIntoView({
-        behavior: "smooth",
-        block: "start"
-      });
-    }
-
-    if ($("cancelEdit")) $("cancelEdit").style.display = "inline-block";
+    $("formTitle").textContent = "Edit Product";
+    $("cancelEdit").classList.remove("hidden");
+    $("productFormSection").scrollIntoView({ behavior: "smooth" });
   }
 
   function resetProductForm() {
-    if ($("productForm")) $("productForm").reset();
+    $("productForm")?.reset();
+
     if ($("productId")) $("productId").value = "";
-    if ($("formTitle")) $("formTitle").textContent = "Add product";
-    if ($("cancelEdit")) $("cancelEdit").style.display = "none";
+    if ($("formTitle")) $("formTitle").textContent = "➕ Add a Product";
+
+    $("cancelEdit")?.classList.add("hidden");
     showMessage("productMessage", "");
   }
 
-  async function uploadProductImage(file) {
+  async function uploadImage(file, folder) {
     if (!file) return "";
 
+    requireDatabase();
+
     const extension = file.name.split(".").pop().toLowerCase();
-    const fileName = Date.now() + "-" +
+    const fileName = folder + "/" + Date.now() + "-" +
       Math.random().toString(36).slice(2) + "." + extension;
 
     const { error } = await db.storage
       .from("products")
       .upload(fileName, file, {
         cacheControl: "3600",
-        upsert: false
+        upsert: true
       });
 
     if (error) throw error;
@@ -440,22 +480,22 @@ function showDashboard() {
     try {
       requireDatabase();
 
-      const id = $("productId")?.value;
-      const name = $("productName")?.value.trim();
-      const category = $("productCategory")?.value.trim();
-      const price = Number($("productPrice")?.value);
-      const stock = Number($("productStock")?.value);
-      const description = $("productDescription")?.value.trim();
-      const imageFile = $("productImage")?.files?.[0];
+      const id = $("productId").value;
+      const name = $("productName").value.trim();
+      const category = $("productCategory").value;
+      const price = Number($("productPrice").value);
+      const stock = Number($("productStock").value);
+      const description = $("productDescription").value.trim();
+      const file = $("productImage").files[0];
 
-      if (!name || !category || !Number.isFinite(price) || price < 0) {
+      if (!name || !category || !Number.isFinite(price) || price <= 0) {
         throw new Error("Enter a product name, category and valid price.");
       }
 
       let imageUrl = "";
 
-      if (imageFile) {
-        imageUrl = await uploadProductImage(imageFile);
+      if (file) {
+        imageUrl = await uploadImage(file, "products");
       }
 
       const productData = {
@@ -476,11 +516,13 @@ function showDashboard() {
           .eq("id", id);
 
         if (error) throw error;
+
       } else {
         const { data: userData, error: userError } =
           await db.auth.getUser();
 
         if (userError) throw userError;
+        if (!userData.user) throw new Error("Please sign in again.");
 
         productData.seller_id = userData.user.id;
         productData.approval_status = "approved";
@@ -497,19 +539,15 @@ function showDashboard() {
       await loadProducts();
 
     } catch (error) {
-      console.error("Saving product failed:", error);
+      console.error("Product save failed:", error);
       showMessage("productMessage", error.message, true);
     }
   }
 
   async function deleteProduct(id) {
-    if (!confirm("Are you sure you want to delete this product?")) {
-      return;
-    }
+    if (!confirm("Delete this product?")) return;
 
     try {
-      requireDatabase();
-
       const { error } = await db
         .from("products")
         .delete()
@@ -519,32 +557,16 @@ function showDashboard() {
 
       await loadProducts();
       alert("Product deleted.");
+
     } catch (error) {
       alert("Could not delete product: " + error.message);
     }
   }
 
-  function bindProductEvents() {
-    if ($("productForm")) {
-      $("productForm").addEventListener("submit", saveProduct);
-    }
+  // ------------------------------
+  // ORDERS
+  // ------------------------------
 
-    if ($("cancelEdit")) {
-      $("cancelEdit").addEventListener("click", resetProductForm);
-    }
-
-    if ($("refreshBtn")) {
-      $("refreshBtn").addEventListener("click", loadProducts);
-    }
-
-    if ($("refreshPending")) {
-      $("refreshPending").addEventListener("click", loadProducts);
-    }
-  }
-
-  // PART 2 ENDS HERE.
-  // PART 3 WILL CONTINUE BELOW THIS LINE.
-  
   async function loadOrders() {
     requireDatabase();
 
@@ -556,8 +578,10 @@ function showDashboard() {
     if (error) throw error;
 
     currentOrders = data || [];
+
     renderOrders();
     updateDashboardStats();
+    renderSalesChart();
   }
 
   function renderOrders() {
@@ -570,21 +594,27 @@ function showDashboard() {
     }
 
     container.innerHTML = currentOrders.map(order => `
-      <article class="admin-order">
+      <article class="panel">
         <strong>Order #${escapeHTML(order.id)}</strong>
         <p>Customer: ${escapeHTML(order.customer_name || "Customer")}</p>
         <p>Phone: ${escapeHTML(order.phone || "")}</p>
         <p>Address: ${escapeHTML(order.address || "")}</p>
-        <p>Total: ${money(order.total)}</p>
-        <p>Status: ${escapeHTML(order.status || "Pending")}</p>
+        <p>Total: ${money(order.total)} د.ل</p>
+        <p>Status: ${escapeHTML(order.status || "pending")}</p>
 
-        <select data-order-status="${order.id}">
-          <option value="pending" ${order.status === "pending" ? "selected" : ""}>Pending</option>
-          <option value="processing" ${order.status === "processing" ? "selected" : ""}>Processing</option>
-          <option value="shipped" ${order.status === "shipped" ? "selected" : ""}>Shipped</option>
-          <option value="delivered" ${order.status === "delivered" ? "selected" : ""}>Delivered</option>
-          <option value="cancelled" ${order.status === "cancelled" ? "selected" : ""}>Cancelled</option>
-        </select>
+        <label>
+          Update status
+          <select data-order-status="${escapeHTML(order.id)}"
+            style="width:100%;padding:11px;margin-top:7px">
+            ${["pending", "processing", "shipped", "delivered", "cancelled"]
+              .map(status => `
+                <option value="${status}"
+                  ${String(order.status || "pending").toLowerCase() === status ? "selected" : ""}>
+                  ${status.charAt(0).toUpperCase() + status.slice(1)}
+                </option>
+              `).join("")}
+          </select>
+        </label>
       </article>
     `).join("");
 
@@ -606,10 +636,15 @@ function showDashboard() {
 
       await loadOrders();
       alert("Order status updated.");
+
     } catch (error) {
       alert("Could not update order: " + error.message);
     }
   }
+
+  // ------------------------------
+  // CUSTOMER MESSAGES
+  // ------------------------------
 
   async function loadConversations() {
     requireDatabase();
@@ -622,6 +657,7 @@ function showDashboard() {
     if (error) throw error;
 
     currentConversations = data || [];
+
     renderConversations();
     updateDashboardStats();
   }
@@ -637,10 +673,14 @@ function showDashboard() {
 
     container.innerHTML = currentConversations.map(conversation => `
       <button type="button"
-        class="conversation-item"
-        data-conversation="${escapeHTML(conversation.id)}">
+        class="panel conversation-item"
+        data-conversation="${escapeHTML(conversation.id)}"
+        style="display:block;width:100%;text-align:left;border:0;cursor:pointer">
         <strong>${escapeHTML(conversation.customer_name || "Customer")}</strong>
-        <span>${escapeHTML(conversation.product_name || "Product enquiry")}</span>
+        <p>${escapeHTML(conversation.product_name || "Product enquiry")}</p>
+        <small>${conversation.created_at
+          ? new Date(conversation.created_at).toLocaleString()
+          : ""}</small>
       </button>
     `).join("");
 
@@ -654,8 +694,8 @@ function showDashboard() {
   async function openConversation(id) {
     selectedConversationId = id;
 
-    const conversation = currentConversations.find(item =>
-      String(item.id) === String(id)
+    const conversation = currentConversations.find(
+      item => String(item.id) === String(id)
     );
 
     if ($("conversationTitle")) {
@@ -667,7 +707,11 @@ function showDashboard() {
       $("conversationChat").style.display = "block";
     }
 
-    await loadConversationMessages();
+    try {
+      await loadConversationMessages();
+    } catch (error) {
+      showMessage("replyMessage", error.message, true);
+    }
   }
 
   async function loadConversationMessages() {
@@ -685,7 +729,8 @@ function showDashboard() {
     if (!container) return;
 
     container.innerHTML = (data || []).map(message => `
-      <div class="message ${escapeHTML(message.sender || "")}">
+      <div class="message ${escapeHTML(message.sender || "")}"
+        style="background:#fff;padding:10px;margin-bottom:9px;border-radius:10px">
         <strong>${escapeHTML(message.sender || "Message")}</strong>
         <p>${escapeHTML(message.message || "")}</p>
         <small>${message.created_at
@@ -700,7 +745,8 @@ function showDashboard() {
   async function sendAdminReply(event) {
     event.preventDefault();
 
-    const message = $("adminReplyText")?.value.trim();
+    const message = $("adminReplyText").value.trim();
+
     if (!message || !selectedConversationId) return;
 
     try {
@@ -714,143 +760,4 @@ function showDashboard() {
 
       if (error) throw error;
 
-      $("adminReplyText").value = "";
-      showMessage("replyMessage", "Reply sent.");
-
-      await loadConversationMessages();
-    } catch (error) {
-      showMessage("replyMessage", error.message, true);
-    }
-  }
-
-  function bindMessageEvents() {
-    if ($("adminReplyForm")) {
-      $("adminReplyForm").addEventListener("submit", sendAdminReply);
-    }
-
-    if ($("refreshMessages")) {
-      $("refreshMessages").addEventListener("click", loadConversations);
-    }
-  }
-
-  async function loadSettings() {
-    requireDatabase();
-
-    const { data: userData, error: userError } =
-      await db.auth.getUser();
-
-    if (userError) throw userError;
-
-    const { data, error } = await db
-      .from("store_settings")
-      .select("*")
-      .eq("owner_id", userData.user.id)
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data) return;
-
-    if ($("storeName")) $("storeName").value = data.store_name || "";
-    if ($("storePhone")) $("storePhone").value = data.phone || "";
-    if ($("storeWhatsapp")) $("storeWhatsapp").value = data.whatsapp || "";
-    if ($("storeAddress")) $("storeAddress").value = data.address || "";
-    if ($("storeLogoUrl")) $("storeLogoUrl").value = data.logo_url || "";
-
-    if (data.logo_url && $("storeLogoPreview")) {
-      $("storeLogoPreview").src = data.logo_url;
-    }
-  }
-
-  async function saveSettings(event) {
-    event.preventDefault();
-
-    try {
-      requireDatabase();
-
-      const { data: userData, error: userError } =
-        await db.auth.getUser();
-
-      if (userError) throw userError;
-
-      const settings = {
-        owner_id: userData.user.id,
-        store_name: $("storeName")?.value.trim() || "",
-        phone: $("storePhone")?.value.trim() || "",
-        whatsapp: $("storeWhatsapp")?.value.trim() || "",
-        address: $("storeAddress")?.value.trim() || "",
-        logo_url: $("storeLogoUrl")?.value.trim() || "",
-        updated_at: new Date().toISOString()
-      };
-
-      const { error } = await db
-        .from("store_settings")
-        .upsert(settings, { onConflict: "owner_id" });
-
-      if (error) throw error;
-
-      showMessage("settingsMessage", "Store settings saved.");
-    } catch (error) {
-      showMessage("settingsMessage", error.message, true);
-    }
-  }
-
-  function bindSettingsEvents() {
-    if ($("settingsForm")) {
-      $("settingsForm").addEventListener("submit", saveSettings);
-    }
-
-    if ($("storeLogoFile")) {
-      $("storeLogoFile").addEventListener("change", async event => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-
-        try {
-          const url = await uploadProductImage(file);
-
-          if ($("storeLogoUrl")) $("storeLogoUrl").value = url;
-          if ($("storeLogoPreview")) $("storeLogoPreview").src = url;
-        } catch (error) {
-          showMessage("settingsMessage", error.message, true);
-        }
-      });
-    }
-  }
-
-  function bindEvents() {
-    if ($("loginForm")) {
-      $("loginForm").addEventListener("submit", handleLogin);
-    }
-
-    if ($("logoutBtn")) {
-      $("logoutBtn").addEventListener("click", handleLogout);
-    }
-
-    if ($("refreshOrders")) {
-      $("refreshOrders").addEventListener("click", loadOrders);
-    }
-
-    bindNavigation();
-    bindProductEvents();
-    bindMessageEvents();
-    bindSettingsEvents();
-  }
-
-  async function start() {
-    bindEvents();
-    await checkSession();
-
-    if ($("settingsForm")) {
-      try {
-        await loadSettings();
-      } catch (error) {
-        console.error("Settings loading failed:", error);
-      }
-    }
-  }
-
-  document.addEventListener("DOMContentLoaded", start);
-
-})();
-
-  
- 
+      $("adminReplyText").value
