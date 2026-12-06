@@ -47,26 +47,43 @@
     })[character]);
   }
 
-  function showLogin() {
-    const login = $("loginPanel");
-    const dashboard = $("dashboard");
+  
+function showLogin() {
+  const login = $("loginPanel");
+  const dashboard = $("dashboard");
 
-    if (login) login.style.display = "block";
-    if (dashboard) dashboard.style.display = "none";
+  if (login) {
+    login.hidden = false;
+    login.classList.remove("hidden");
+    login.style.display = "block";
   }
 
-  function showDashboard() {
-    const login = $("loginPanel");
-    const dashboard = $("dashboard");
+  if (dashboard) {
+    dashboard.hidden = true;
+    dashboard.classList.add("hidden");
+    dashboard.style.display = "none";
+  }
+}
 
-    if (login) login.style.display = "none";
-    if (dashboard) dashboard.style.display = "block";
+function showDashboard() {
+  const login = $("loginPanel");
+  const dashboard = $("dashboard");
+
+  if (login) {
+    login.hidden = true;
+    login.classList.add("hidden");
+    login.style.display = "none";
   }
 
+  if (dashboard) {
+    dashboard.hidden = false;
+    dashboard.classList.remove("hidden");
+    dashboard.style.display = "block";
+  }
+}
   async function checkSession() {
-    try {
-      requireDatabase();
-
+  try {
+    requireDatabase();
       const { data, error } = await db.auth.getSession();
       if (error) throw error;
 
