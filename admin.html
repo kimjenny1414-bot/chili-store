@@ -1,144 +1,54 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0755d9">
-<title>CHILI Owner Dashboard</title>
-<link rel="stylesheet" href="admin.css">
-</head>
-<body class="admin-body">
-<section id="loginPanel" class="login-card">
-  <div class="login-logo">🌶️</div>
-  <h1>CHILI Owner Login</h1>
-  <p>Sign in to manage your marketplace.</p>
-  <form id="loginForm">
-    <label>Email<input type="email" id="email" required autocomplete="username"></label>
-    <label>Password<input type="password" id="password" required autocomplete="current-password"></label>
-    <button class="primary full" type="submit">Sign in</button>
-    <p id="loginError" class="form-message" role="alert"></p>
-  </form>
-</section>
-
-<div id="dashboard" class="hidden">
-<header class="topbar">
-  <a class="brand" href="index.html"><span class="brand-mark">🌶️</span><span>CHILI<small>OWNER CONTROL CENTER</small></span></a>
-  <div class="top-actions">
-    <span class="owner-label">Owner</span>
-    <button id="logoutBtn" class="logout-btn" type="button">Log out</button>
-  </div>
-</header>
-
-<main class="admin-main">
-  <section id="homePage" class="admin-page active">
-    <div class="welcome-card">
-      <div><span class="eyebrow">STORE OVERVIEW</span><h1>Welcome back 👋</h1><p>Here’s what’s happening with your marketplace.</p></div>
-      <a href="index.html" class="visit-link">Visit store ↗</a>
-    </div>
-
-    <div class="stats">
-      <article class="stat-card stat-orders"><span class="stat-symbol">🛒</span><span class="stat-label">Total orders</span><strong id="orderCount">0</strong><small>All customer orders</small></article>
-      <article class="stat-card stat-revenue"><span class="stat-symbol">💰</span><span class="stat-label">Total sales</span><strong id="revenueCount">0 د.ل</strong><small>Order value</small></article>
-      <article class="stat-card stat-customers"><span class="stat-symbol">👥</span><span class="stat-label">Customers</span><strong id="customerCount">0</strong><small>Unique customers</small></article>
-      <article class="stat-card stat-commission"><span class="stat-symbol">⭐</span><span class="stat-label">Commission (10%)</span><strong id="commissionCount">0 د.ل</strong><small>Estimated commission</small></article>
-    </div>
-
-    <section class="content-card sales-card">
-      <div class="section-heading"><div><span class="eyebrow">PERFORMANCE</span><h2>Sales overview</h2></div><span class="period-pill">Last 7 days</span></div>
-      <div id="salesChart" class="sales-chart">Loading sales…</div>
-    </section>
-
-    <section class="content-card">
-      <div class="section-heading"><div><span class="eyebrow">MANAGE YOUR BUSINESS</span><h2>Quick actions</h2></div></div>
-      <div class="shortcut-grid">
-        <button type="button" class="shortcut shortcut-blue" data-go="productsPage"><span>📦</span><b>Products</b><small>Add and manage items</small></button>
-        <button type="button" class="shortcut shortcut-purple" data-go="ordersPage"><span>📋</span><b>Orders</b><small>Track customer orders</small></button>
-        <a class="shortcut shortcut-green" href="seller-approvals.html"><span>🧑‍💼</span><b>Sellers</b><small>Review applications</small></a>
-        <button type="button" class="shortcut shortcut-orange" data-go="messagesPage"><span>💬</span><b>Messages</b><small>Reply to customers</small></button>
-        <button type="button" class="shortcut shortcut-teal" data-go="settingsPage"><span>⚙️</span><b>Store settings</b><small>Update store details</small></button>
-      </div>
-    </section>
-    <section class="content-card">
-      <div class="section-heading"><h2>Recent orders</h2><button class="text-button" type="button" data-go="ordersPage">View all →</button></div>
-      <div id="recentOrders" class="recent-orders"><p class="empty-state">Your recent orders will appear here.</p></div>
-    </section>
-  </section>
-
-  <section id="productsPage" class="admin-page">
-    <div class="page-heading"><span class="eyebrow">CATALOG</span><h1>Products</h1><p>Add, edit, approve and manage products.</p></div>
-    <section id="productFormSection" class="content-card">
-      <h2 id="formTitle">Add a product</h2>
-      <form id="productForm" class="form-grid">
-        <input type="hidden" id="productId">
-        <label>Product name<input id="productName" required maxlength="100"></label>
-        <label>Category<select id="productCategory"><option>Fashion</option><option>Electronics</option><option>Beauty</option><option>Accessories</option><option>Home</option><option>Other</option></select></label>
-        <label>Price (LYD)<input id="productPrice" type="number" min="0.01" step="0.01" required></label>
-        <label>Stock<input id="productStock" type="number" min="0" step="1" value="0" required></label>
-        <label class="full-span">Description<textarea id="productDescription" maxlength="500" rows="3"></textarea></label>
-        <label class="full-span">Product photo<input id="productImage" type="file" accept="image/*"></label>
-        <div class="form-actions full-span"><button class="primary" type="submit">Save product</button><button id="cancelEdit" class="secondary hidden" type="button">Cancel</button></div>
-        <p id="productMessage" class="form-message full-span" role="status"></p>
-      </form>
-    </section>
-    <section class="content-card">
-      <div class="section-heading"><h2>Your products <span class="count-pill" id="productCount">0</span></h2><button id="refreshBtn" class="secondary" type="button">Refresh</button></div>
-      <div id="adminProducts" class="product-grid"></div>
-    </section>
-    <section class="content-card">
-      <div class="section-heading"><h2>Pending seller products <span class="count-pill" id="pendingCount">0</span></h2><button id="refreshPending" class="secondary" type="button">Refresh</button></div>
-      <div id="pendingProducts"></div>
-      <a class="store-link" href="seller-approvals.html">Open seller applications ↗</a>
-    </section>
-  </section>
-
-  <section id="ordersPage" class="admin-page">
-    <div class="page-heading"><span class="eyebrow">FULFILMENT</span><h1>Orders</h1><p>Review orders and update their status.</p></div>
-    <section class="content-card"><div class="section-heading"><h2>Customer orders</h2><button id="refreshOrders" class="secondary" type="button">Refresh</button></div><div id="adminOrders"></div></section>
-  </section>
-
-  <section id="messagesPage" class="admin-page">
-    <div class="page-heading"><span class="eyebrow">CUSTOMER CARE</span><h1>Messages</h1><p>Manage customer conversations.</p></div>
-    <section class="content-card">
-      <div class="section-heading"><h2>Conversations <span id="messageCount" class="count-pill">0</span></h2><button id="refreshMessages" class="secondary" type="button">Refresh</button></div>
-      <div id="adminConversations"></div>
-      <div id="conversationChat" class="chat-panel" style="display:none">
-        <h3 id="conversationTitle">Conversation</h3>
-        <div id="conversationMessages" class="chat-messages"></div>
-        <form id="adminReplyForm"><textarea id="adminReplyText" required maxlength="2000" placeholder="Write your reply…"></textarea><button class="primary" type="submit">Send reply</button><p id="replyMessage" class="form-message"></p></form>
-      </div>
-    </section>
-  </section>
-
-  <section id="settingsPage" class="admin-page">
-    <div class="page-heading"><span class="eyebrow">YOUR MARKETPLACE</span><h1>Store settings</h1><p>Keep your store information up to date.</p></div>
-    <section class="content-card">
-      <form id="settingsForm" class="settings-form">
-        <label>Store name<input id="storeName" type="text" maxlength="100" placeholder="CHILI Store"></label>
-        <label>Phone number<input id="storePhone" type="tel" placeholder="Store phone"></label>
-        <label>WhatsApp number<input id="storeWhatsapp" type="tel" placeholder="WhatsApp number"></label>
-        <label>Store address<textarea id="storeAddress" rows="3" placeholder="Store address"></textarea></label>
-        <label>Store logo<input id="storeLogoFile" type="file" accept="image/*"></label>
-        <img id="storeLogoPreview" alt="Store logo preview" class="logo-preview" style="display:none">
-        <input id="storeLogoUrl" type="hidden">
-        <button class="primary" type="submit">Save settings</button><p id="settingsMessage" class="form-message" role="status"></p>
-      </form>
-      <div class="settings-links"><a href="seller-approvals.html">Seller applications ↗</a><a href="index.html">Open store ↗</a></div>
-    </section>
-  </section>
-  <footer class="owner-footer">CHILI Marketplace · Owner dashboard</footer>
-</main>
-
-<nav class="bottom-nav" aria-label="Dashboard navigation">
-  <button type="button" class="active" data-go="homePage"><span>⌂</span>Home</button>
-  <button type="button" data-go="productsPage"><span>▦</span>Products</button>
-  <button type="button" data-go="ordersPage"><span>▤</span>Orders</button>
-  <button type="button" data-go="messagesPage"><span>✉</span>Messages</button>
-  <button type="button" data-go="settingsPage"><span>⚙</span>Settings</button>
-</nav>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
-<script src="admin.js?v=20"></script>
-</body>
-</html>
+*{box-sizing:border-box}
+:root{--blue:#0755d9;--navy:#10264f;--muted:#71809b;--line:#e7edf7;--bg:#f4f7fc}
+body.admin-body{margin:0;background:var(--bg);color:#17243b;font-family:Arial,Helvetica,sans-serif;min-height:100vh;padding-bottom:92px}
+.hidden{display:none!important}
+.topbar{height:76px;padding:0 max(18px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;background:linear-gradient(110deg,#063bb7,#0868ed);color:#fff;box-shadow:0 5px 18px #0b45a52b}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-size:24px;font-weight:900;letter-spacing:.5px}
+.brand-mark{font-size:32px}.brand small{display:block;font-size:9px;letter-spacing:1.5px;color:#dce9ff;margin-top:2px}
+.top-actions{display:flex;align-items:center;gap:12px}.owner-label{font-size:13px;color:#e3edff}
+.logout-btn{border:0;border-radius:22px;padding:10px 15px;background:#fff;color:var(--blue);font-weight:800}
+.admin-main{width:min(1120px,94%);margin:24px auto 100px}
+.admin-page{display:none}.admin-page.active{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+.welcome-card{padding:25px;border-radius:22px;background:linear-gradient(120deg,#0a3ca9,#0870f5);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px;box-shadow:0 10px 26px #0b55ca24}
+.welcome-card h1{font-size:25px;margin:7px 0}.welcome-card p{margin:0;color:#dce9ff;font-size:14px}.eyebrow{font-size:10px;letter-spacing:1.5px;font-weight:800;color:#7c91b4}.welcome-card .eyebrow{color:#c4dcff}
+.visit-link{color:#0755d9;background:#fff;text-decoration:none;font-size:13px;font-weight:800;padding:11px 14px;border-radius:22px;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:16px 0}
+.stat-card,.content-card{background:#fff;border:1px solid #edf1f8;border-radius:18px;box-shadow:0 5px 20px #1a37600a}
+.stat-card{padding:17px;min-height:145px;display:flex;flex-direction:column;align-items:flex-start}
+.stat-symbol{font-size:24px;margin-bottom:8px}.stat-label{font-size:12px;color:var(--muted)}.stat-card strong{font-size:22px;margin:5px 0;color:#132b56;overflow-wrap:anywhere}.stat-card small{font-size:11px;color:#98a4b8}
+.stat-orders{border-top:3px solid #3985f6}.stat-revenue{border-top:3px solid #18b879}.stat-customers{border-top:3px solid #9b6cf2}.stat-commission{border-top:3px solid #f4a640}
+.content-card{padding:20px;margin:16px 0}.section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.section-heading h2,.content-card h2{font-size:18px;margin:0;color:#172d54}
+.period-pill,.count-pill{background:#edf4ff;color:#0755d9;padding:6px 10px;border-radius:20px;font-size:11px;font-weight:800;white-space:nowrap}
+.sales-card{background:linear-gradient(125deg,#092d91,#0865e9);color:#fff;border:0}.sales-card h2{color:#fff;margin-top:4px}.sales-card .eyebrow{color:#c6dcff}.sales-chart{min-height:160px;overflow:hidden}
+.shortcut-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}
+.shortcut{border:0;text-decoration:none;text-align:left;min-height:125px;padding:15px;border-radius:15px;display:flex;flex-direction:column;gap:6px;color:#18345f;font:inherit;cursor:pointer}
+.shortcut>span{font-size:26px}.shortcut b{font-size:14px}.shortcut small{font-size:11px;color:#667b9b;line-height:1.35}
+.shortcut-blue{background:#e3efff}.shortcut-purple{background:#f0e8ff}.shortcut-green{background:#e1f8ed}.shortcut-orange{background:#fff1dc}.shortcut-teal{background:#dff7f6}
+.text-button{border:0;background:none;color:var(--blue);font-weight:800}
+.page-heading{margin:4px 2px 17px}.page-heading h1{font-size:27px;margin:5px 0}.page-heading p{margin:0;color:var(--muted);font-size:14px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:17px}
+.form-grid label,.settings-form label,.login-card label{display:block;font-size:13px;font-weight:700;color:#30415f}
+.form-grid input,.form-grid select,.form-grid textarea,.settings-form input,.settings-form textarea,.login-card input{width:100%;display:block;margin-top:7px;padding:12px;border:1px solid #dce4f0;border-radius:10px;background:#fff;color:#17243b;font:inherit;min-width:0}
+.full-span{grid-column:1/-1}.form-actions{display:flex;gap:9px}
+.primary,.secondary{border:0;border-radius:10px;padding:12px 16px;font-weight:800;cursor:pointer}.primary{background:var(--blue);color:#fff}.secondary{background:#eaf1ff;color:var(--blue)}
+.primary:disabled{opacity:.6}.form-message{font-size:13px;overflow-wrap:anywhere;min-height:16px}
+.product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.admin-product-card{overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#fff;min-width:0}
+.admin-product-photo{height:150px;background:#f0f4fa}.admin-product-photo img{width:100%;height:100%;object-fit:cover}.admin-no-photo{height:100%;display:grid;place-items:center;font-size:35px}
+.admin-product-details{padding:12px}.admin-product-details h3{margin:0 0 7px;font-size:14px;overflow-wrap:anywhere}.admin-product-details p{font-size:12px;color:var(--muted);margin:5px 0}.admin-product-price{font-weight:900;color:var(--blue)!important}
+.admin-product-actions{display:flex;gap:7px;margin-top:10px}.admin-product-actions button{flex:1;padding:9px 5px;border:0;border-radius:8px;background:#eaf1ff;color:var(--blue);font-weight:800}
+.panel{padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:13px;background:#fff}.order-card p{margin:7px 0;font-size:13px;color:#61718d;overflow-wrap:anywhere}
+.order-card select{width:100%;padding:10px;border:1px solid #dce4f0;border-radius:9px;margin-top:6px;background:#fff}
+.conversation-item{width:100%;text-align:left;cursor:pointer;color:#1b2e50}.conversation-item p{margin:5px 0;color:#70809a;font-size:13px}
+.chat-panel{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.chat-messages{min-height:100px;max-height:360px;overflow:auto;padding:12px;background:#f2f6fc;border-radius:12px;margin:12px 0}
+.message{padding:10px;margin:8px 0;border-radius:10px;background:#fff;overflow-wrap:anywhere}.message.owner{background:#e4efff}.message p{margin:5px 0}
+#adminReplyText{width:100%;min-height:75px;padding:12px;border:1px solid #dce4f0;border-radius:10px;font:inherit}
+.settings-form{display:grid;gap:13px}.logo-preview{max-width:110px;max-height:110px;object-fit:contain;border-radius:12px}.settings-links{display:flex;gap:18px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:15px;margin-top:20px}.settings-links a,.store-link{color:var(--blue);font-weight:800;text-decoration:none;font-size:13px}
+.recent-order{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #edf1f7;font-size:13px}.recent-order:last-child{border:0}.recent-order strong{display:block}.recent-order small{color:var(--muted)}
+.empty-state{color:var(--muted);font-size:13px}.owner-footer{text-align:center;color:#98a5b9;font-size:11px;padding:22px}
+.bottom-nav{position:fixed;z-index:50;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#fff;border-top:1px solid #e5ebf5;padding:8px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -5px 20px #172e500c}
+.bottom-nav button{flex:1;min-width:0;border:0;background:none;color:#687995;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:800;padding:5px 2px}.bottom-nav button span{font-size:20px}.bottom-nav button.active{color:var(--blue)}
+.login-card{width:min(420px,92%);margin:65px auto;padding:28px 24px;background:#fff;border-radius:22px;box-shadow:0 12px 40px #132d581a}.login-logo{font-size:38px}.login-card h1{margin:8px 0;color:var(--blue)}.login-card>p{color:var(--muted);font-size:14px}.login-card form{display:grid;gap:14px}.full{width:100%}
+@media(max-width:800px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-main{margin-top:16px}}
+@media(max-width:420px){.topbar{height:68px;padding:0 13px}.brand{font-size:21px}.brand-mark{font-size:27px}.owner-label{display:none}.logout-btn{padding:9px 11px;font-size:12px}.welcome-card{padding:19px;align-items:flex-start;flex-direction:column}.welcome-card h1{font-size:22px}.stats{gap:9px}.stat-card{padding:13px;min-height:130px}.stat-card strong{font-size:19px}.content-card{padding:15px}.form-grid{grid-template-columns:1fr}.full-span{grid-column:1}.product-grid{gap:9px}.admin-product-photo{height:112px}.bottom-nav button{font-size:9px}}
