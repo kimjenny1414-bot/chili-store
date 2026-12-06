@@ -1,4 +1,3 @@
-
 "use strict";
 
 const cfg = window.CHILI_CONFIG || {};
@@ -12,6 +11,7 @@ const $ = id => document.getElementById(id);
 let currentProducts = [];
 let currentOrders = [];
 let selectedConversationId = null;
+let currentUser = null;
 
 const COMMISSION_RATE = 0.10;
 
@@ -33,8 +33,11 @@ function money(value) {
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;",
-    '"': "&quot;", "'": "&#39;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   }[c]));
 }
 
@@ -55,10 +58,64 @@ function showDashboard() {
   $("loginPanel")?.classList.add("hidden");
   $("dashboard")?.classList.remove("hidden");
   $("logoutBtn")?.classList.remove("hidden");
+  showAdminPage("home");
   loadDashboard();
 }
 
-// LOGIN
+/* PAGE NAVIGATION */
+
+function showAdminPage(page) {
+  const allowed = [
+    "home",
+    "products",
+    "orders",
+    "messages",
+    "settings"
+  ];
+
+  if (!allowed.includes(page)) page = "home";
+
+  document.querySelectorAll(".admin-page").forEach(section => {
+    const active = section.id === page + "Page";
+
+    section.classList.toggle("active", active);
+    section.classList.toggle("hidden", !active);
+  });
+
+  document.querySelectorAll("[data-go]").forEach(button => {
+    const active = button.dataset.go === page;
+
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", active ? "page" : "false");
+  });
+
+  if (page === "products") {
+    loadProducts();
+    loadPendingProducts();
+  }
+
+  if (page === "orders") {
+    loadOrders();
+  }
+
+  if (page === "messages") {
+    loadConversations();
+  }
+
+  if (page === "settings") {
+    loadStoreSettings();
+  }
+}
+
+window.CHILIShowAdminPage = showAdminPage;
+
+document.querySelectorAll("[data-go]").forEach(button => {
+  button.addEventListener("click", () => {
+    showAdminPage(button.dataset.go);
+  });
+});
+
+/* LOGIN */
 
 on("loginForm", "submit", async event => {
   event.preventDefault();
@@ -81,9 +138,17 @@ on("loginForm", "submit", async event => {
     });
 
     if (error) throw error;
-    if (!data.session) throw new Error("Login was not completed.");
 
-    $("password").value = "";
+    if (!data.session) {
+      throw new Error("Login was not completed.");
+    }
+
+    currentUser = data.user || data.session.user;
+
+    if ($("password")) {
+      $("password").value = "";
+    }
+
     showDashboard();
 
   } catch (error) {
@@ -91,41 +156,49 @@ on("loginForm", "submit", async event => {
   }
 });
 
-// CHECK LOGIN SESSION
+/* CHECK LOGIN SESSION */
 
 async function checkSession() {
   try {
     requireDatabase();
 
     const { data, error } = await db.auth.getSession();
+
     if (error) throw error;
 
     if (data.session) {
+      currentUser = data.session.user;
       showDashboard();
     } else {
       showLogin();
     }
+
   } catch (error) {
     showLogin(error.message);
   }
 }
 
-// LOGOUT
+/* LOGOUT */
 
 on("logoutBtn", "click", async () => {
   try {
     requireDatabase();
 
     const { error } = await db.auth.signOut();
+
     if (error) throw error;
 
+    currentUser = null;
+    selectedConversationId = null;
+
     showLogin("You have signed out.");
+
   } catch (error) {
     alert(error.message);
   }
 });
 
-// DASHBOARD
+/* HOME DASHBOARD */
 
 async function loadDashboard() {
   await Promise.allSettled([
@@ -139,14 +212,24 @@ async function loadDashboard() {
 }
 
 function updateDashboardStats() {
-  const revenue = currentOrders.reduce(
-    (sum, order) => sum + Number(order.total || 0), 0
-  );
+  const revenue = currentOrders.reduce((sum, order) => {
+    const status = String(order.status || "").toLowerCase();
+
+    if (["cancelled", "canceled", "rejected"].includes(status)) {
+      return sum;
+    }
+
+    return sum + Number(order.total || 0);
+  }, 0);
 
   const customers = new Set(
     currentOrders.map(order =>
-      String(order.phone || order.customer_phone ||
-        order.customer_name || "").trim().toLowerCase()
+      String(
+        order.phone ||
+        order.customer_phone ||
+        order.customer_name ||
+        ""
+      ).trim().toLowerCase()
     ).filter(Boolean)
   );
 
@@ -154,27 +237,35 @@ function updateDashboardStats() {
   setText("customerCount", customers.size);
   setText("revenueCount", money(revenue));
   setText("commissionCount", money(revenue * COMMISSION_RATE));
-  setText("messageShortcutCount", $("messageCount")?.textContent || "0");
+
+  setText(
+    "messageShortcutCount",
+    $("messageCount")?.textContent || "0"
+  );
 
   renderSalesOverview();
 }
 
-// SALES CHART
+/* SALES CHART */
 
 function renderSalesOverview() {
   const container = $("salesChart");
+
   if (!container) return;
 
   const days = [];
 
   for (let i = 6; i >= 0; i--) {
     const date = new Date();
+
     date.setHours(0, 0, 0, 0);
     date.setDate(date.getDate() - i);
 
     days.push({
       date,
-      label: date.toLocaleDateString("en", { weekday: "short" }),
+      label: date.toLocaleDateString("en", {
+        weekday: "short"
+      }),
       total: 0
     });
   }
@@ -182,31 +273,77 @@ function renderSalesOverview() {
   currentOrders.forEach(order => {
     if (!order.created_at) return;
 
+    const status = String(order.status || "").toLowerCase();
+
+    if (["cancelled", "canceled", "rejected"].includes(status)) {
+      return;
+    }
+
     const date = new Date(order.created_at);
+
     if (Number.isNaN(date.getTime())) return;
+
     date.setHours(0, 0, 0, 0);
 
-    const day = days.find(d => d.date.getTime() === date.getTime());
-    if (day) day.total += Number(order.total || 0);
+    const day = days.find(item =>
+      item.date.getTime() === date.getTime()
+    );
+
+    if (day) {
+      day.total += Number(order.total || 0);
+    }
   });
 
-  const highest = Math.max(...days.map(d => d.total), 1);
+  const highest = Math.max(
+    ...days.map(day => day.total),
+    1
+  );
 
   container.innerHTML = `
-    <div style="display:flex;align-items:flex-end;justify-content:space-around;gap:10px;min-height:170px;padding:15px 5px">
+    <div style="
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-around;
+      gap:10px;
+      min-height:170px;
+      padding:15px 5px
+    ">
       ${days.map(day => `
         <div style="flex:1;min-width:0;text-align:center">
-          <div style="font-size:11px;margin-bottom:6px">${escapeHtml(money(day.total))}</div>
-          <div style="height:${Math.max(day.total / highest * 115, 5)}px;max-width:38px;margin:auto;background:#126fe5;border-radius:7px 7px 2px 2px"></div>
-          <div style="font-size:12px;margin-top:8px;color:#64748b">${escapeHtml(day.label)}</div>
+          <div style="font-size:11px;margin-bottom:6px">
+            ${escapeHtml(money(day.total))}
+          </div>
+
+          <div style="
+            height:${Math.max(day.total / highest * 115, 5)}px;
+            max-width:38px;
+            margin:auto;
+            background:#126fe5;
+            border-radius:7px 7px 2px 2px
+          "></div>
+
+          <div style="
+            font-size:12px;
+            margin-top:8px;
+            color:#64748b
+          ">
+            ${escapeHtml(day.label)}
+          </div>
         </div>
       `).join("")}
     </div>
-    <p style="text-align:center;color:#64748b;font-size:12px">Sales from the last seven days</p>
+
+    <p style="
+      text-align:center;
+      color:#64748b;
+      font-size:12px
+    ">
+      Sales from the last seven days
+    </p>
   `;
 }
 
-// PRODUCTS
+/* PRODUCTS */
 
 async function loadProducts() {
   try {
@@ -215,107 +352,211 @@ async function loadProducts() {
     const { data, error } = await db
       .from("products")
       .select("*")
-      .order("created_at", { ascending: false });
+      .order("created_at", {
+        ascending: false
+      });
 
     if (error) throw error;
 
     currentProducts = data || [];
+
     setText("productCount", currentProducts.length);
 
     const container = $("adminProducts");
+
     if (!container) return;
 
     container.innerHTML = currentProducts.length
-      ? currentProducts.map(p => `
+      ? currentProducts.map(product => `
         <article class="admin-product-card">
+
           <div class="admin-product-photo">
-            ${p.image_url
-              ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy">`
-              : `<div class="admin-no-photo">📦</div>`}
+            ${product.image_url
+              ? `
+                <img
+                  src="${escapeHtml(product.image_url)}"
+                  alt="${escapeHtml(product.name)}"
+                  loading="lazy"
+                >
+              `
+              : `
+                <div class="admin-no-photo">
+                  ${escapeHtml(product.emoji || "📦")}
+                </div>
+              `
+            }
           </div>
+
           <div class="admin-product-details">
-            <h3>${escapeHtml(p.name)}</h3>
-            <p>${escapeHtml(p.category || "Other")}</p>
-            <p class="admin-product-price">${money(p.price)}</p>
-            <p>Stock: ${Number(p.stock || 0)}</p>
+
+            <h3>${escapeHtml(product.name)}</h3>
+
+            <p>${escapeHtml(product.category || "Other")}</p>
+
+            <p class="admin-product-price">
+              ${money(product.price)}
+            </p>
+
+            <p>Stock: ${Number(product.stock || 0)}</p>
+
+            <p>
+              Status:
+              ${product.active === false ? "Inactive" : "Active"}
+            </p>
+
             <div class="admin-product-actions">
-              <button type="button" data-edit="${escapeHtml(p.id)}">Edit</button>
-              <button type="button" data-delete="${escapeHtml(p.id)}">Delete</button>
+
+              <button
+                type="button"
+                data-edit="${escapeHtml(product.id)}"
+              >
+                Edit
+              </button>
+
+              <button
+                type="button"
+                data-toggle-product="${escapeHtml(product.id)}"
+              >
+                ${product.active === false ? "Activate" : "Deactivate"}
+              </button>
+
+              <button
+                type="button"
+                data-delete="${escapeHtml(product.id)}"
+              >
+                Delete
+              </button>
+
             </div>
           </div>
         </article>
       `).join("")
       : "<p>No products yet.</p>";
 
-    container.querySelectorAll("[data-edit]").forEach(btn => {
-      btn.onclick = () => editProduct(btn.dataset.edit);
+    container.querySelectorAll("[data-edit]").forEach(button => {
+      button.onclick = () => editProduct(button.dataset.edit);
     });
 
-    container.querySelectorAll("[data-delete]").forEach(btn => {
-      btn.onclick = () => deleteProduct(btn.dataset.delete);
+    container.querySelectorAll("[data-delete]").forEach(button => {
+      button.onclick = () => deleteProduct(button.dataset.delete);
+    });
+
+    container.querySelectorAll("[data-toggle-product]").forEach(button => {
+      button.onclick = () => toggleProduct(button.dataset.toggleProduct);
     });
 
   } catch (error) {
-    if ($("adminProducts")) $("adminProducts").textContent = error.message;
+    if ($("adminProducts")) {
+      $("adminProducts").textContent = error.message;
+    }
   }
 }
 
-// ADD OR EDIT PRODUCT
+/* PRODUCT MESSAGES */
+
+function showProductMessage(message, error = false) {
+  const element = $("productMessage");
+
+  if (!element) return;
+
+  element.textContent = message;
+
+  element.style.color = error
+    ? "#dc2626"
+    : "#15803d";
+}
+
+/* ADD OR EDIT PRODUCT */
 
 on("productForm", "submit", async event => {
   event.preventDefault();
+
   showProductMessage("Saving product...");
 
   try {
     requireDatabase();
 
-    const id = $("productId").value;
+    const id = $("productId")?.value;
     const file = $("productImage")?.files?.[0];
 
     const product = {
-      name: $("productName").value.trim(),
-      category: $("productCategory").value,
-      price: Number($("productPrice").value),
-      stock: Number($("productStock").value),
-      description: $("productDescription").value.trim(),
+      name: $("productName")?.value.trim(),
+      category: $("productCategory")?.value || "Other",
+      price: Number($("productPrice")?.value),
+      stock: Number($("productStock")?.value),
+      description: $("productDescription")?.value.trim(),
       active: true
     };
 
-    if (!product.name || !Number.isFinite(product.price) ||
-        product.price <= 0 || !Number.isInteger(product.stock) ||
-        product.stock < 0) {
-      throw new Error("Enter a valid name, price and stock.");
+    if (
+      !product.name ||
+      !Number.isFinite(product.price) ||
+      product.price <= 0 ||
+      !Number.isInteger(product.stock) ||
+      product.stock < 0
+    ) {
+      throw new Error(
+        "Enter a valid name, price and stock."
+      );
     }
 
     if (file) {
       if (!file.type.startsWith("image/")) {
         throw new Error("Choose a valid image.");
       }
+
       if (file.size > 5 * 1024 * 1024) {
         throw new Error("Image must be smaller than 5 MB.");
       }
 
-      const extension = file.name.split(".").pop().toLowerCase();
+      const extension = (
+        file.name.split(".").pop() || "jpg"
+      ).toLowerCase().replace(/[^a-z0-9]/g, "");
+
       const path = `owner-${Date.now()}.${extension}`;
 
       const { error: uploadError } = await db.storage
         .from("products")
-        .upload(path, file, { upsert: true });
+        .upload(path, file, {
+          upsert: true
+        });
 
       if (uploadError) throw uploadError;
 
-      product.image_url = db.storage.from("products")
-        .getPublicUrl(path).data.publicUrl;
+      product.image_url = db.storage
+        .from("products")
+        .getPublicUrl(path)
+        .data.publicUrl;
     }
 
-    const result = id
-      ? await db.from("products").update(product).eq("id", id)
-      : await db.from("products").insert(product);
+    let result;
+
+    if (id) {
+      result = await db
+        .from("products")
+        .update(product)
+        .eq("id", id);
+
+    } else {
+      const { data: authData } = await db.auth.getUser();
+
+      const user = authData?.user || currentUser;
+
+      if (user?.id) {
+        product.seller_id = user.id;
+      }
+
+      result = await db
+        .from("products")
+        .insert(product);
+    }
 
     if (result.error) throw result.error;
 
     resetProductForm();
+
     showProductMessage("Product saved successfully!");
+
     await loadProducts();
 
   } catch (error) {
@@ -323,38 +564,79 @@ on("productForm", "submit", async event => {
   }
 });
 
-function showProductMessage(message, error = false) {
-  const el = $("productMessage");
-  if (!el) return;
-  el.textContent = message;
-  el.style.color = error ? "#dc2626" : "#15803d";
-}
+/* EDIT PRODUCT */
 
 function editProduct(id) {
-  const p = currentProducts.find(item => String(item.id) === String(id));
-  if (!p) return;
+  const product = currentProducts.find(item =>
+    String(item.id) === String(id)
+  );
 
-  $("productId").value = p.id;
-  $("productName").value = p.name || "";
-  $("productCategory").value = p.category || "Other";
-  $("productPrice").value = p.price || "";
-  $("productStock").value = p.stock || 0;
-  $("productDescription").value = p.description || "";
+  if (!product) return;
+
+  $("productId").value = product.id;
+  $("productName").value = product.name || "";
+  $("productCategory").value = product.category || "Other";
+  $("productPrice").value = product.price ?? "";
+  $("productStock").value = product.stock ?? 0;
+  $("productDescription").value = product.description || "";
 
   setText("formTitle", "Edit product");
+
   $("cancelEdit")?.classList.remove("hidden");
-  window.scrollTo({ top: 0, behavior: "smooth" });
+
+  $("productFormSection")?.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
 }
+
+/* RESET PRODUCT FORM */
 
 function resetProductForm() {
   $("productForm")?.reset();
-  if ($("productId")) $("productId").value = "";
-  if ($("productStock")) $("productStock").value = 0;
+
+  if ($("productId")) {
+    $("productId").value = "";
+  }
+
+  if ($("productStock")) {
+    $("productStock").value = 0;
+  }
+
   setText("formTitle", "Add a product");
+
   $("cancelEdit")?.classList.add("hidden");
 }
 
 on("cancelEdit", "click", resetProductForm);
+
+/* ACTIVATE OR DEACTIVATE PRODUCT */
+
+async function toggleProduct(id) {
+  const product = currentProducts.find(item =>
+    String(item.id) === String(id)
+  );
+
+  if (!product) return;
+
+  try {
+    const { error } = await db
+      .from("products")
+      .update({
+        active: product.active === false
+      })
+      .eq("id", id);
+
+    if (error) throw error;
+
+    await loadProducts();
+
+  } catch (error) {
+    showProductMessage(error.message, true);
+  }
+}
+
+/* DELETE PRODUCT */
 
 async function deleteProduct(id) {
   if (!confirm("Delete this product?")) return;
@@ -362,17 +644,23 @@ async function deleteProduct(id) {
   try {
     requireDatabase();
 
-    const { error } = await db.from("products").delete().eq("id", id);
+    const { error } = await db
+      .from("products")
+      .delete()
+      .eq("id", id);
+
     if (error) throw error;
 
     showProductMessage("Product deleted.");
+
     await loadProducts();
+
   } catch (error) {
     showProductMessage(error.message, true);
   }
 }
 
-// CUSTOMER ORDERS
+/* CUSTOMER ORDERS */
 
 async function loadOrders() {
   try {
@@ -381,56 +669,160 @@ async function loadOrders() {
     const { data, error } = await db
       .from("orders")
       .select("*")
-      .order("created_at", { ascending: false });
+      .order("created_at", {
+        ascending: false
+      });
 
     if (error) throw error;
 
     currentOrders = data || [];
 
     const container = $("adminOrders");
+
     if (container) {
       container.innerHTML = currentOrders.length
         ? currentOrders.map(order => {
+
             let items = [];
+
             try {
               items = Array.isArray(order.items)
-                ? order.items : JSON.parse(order.items || "[]");
-            } catch {}
+                ? order.items
+                : JSON.parse(order.items || "[]");
+            } catch (_) {}
 
-            let phone = String(order.phone || order.customer_phone || "")
+            let phone = String(order.phone || "")
               .replace(/\D/g, "");
 
-            if (phone.startsWith("0")) phone = "218" + phone.slice(1);
+            if (phone.startsWith("0")) {
+              phone = "218" + phone.slice(1);
+            }
 
             const message = encodeURIComponent(
               `Hello ${order.customer_name || "Customer"}, regarding your CHILI order.`
             );
 
+            const status = String(
+              order.status || "New order"
+            );
+
             return `
-              <div class="order-item" style="padding:15px;margin-bottom:15px;border:1px solid #ddd;border-radius:12px">
-                <strong>${escapeHtml(order.customer_name || "Customer")}</strong>
-                <p>${escapeHtml(order.phone || order.customer_phone || "")}</p>
+              <div
+                class="order-item"
+                style="
+                  padding:15px;
+                  margin-bottom:15px;
+                  border:1px solid #ddd;
+                  border-radius:12px
+                "
+              >
+
+                <strong>
+                  ${escapeHtml(order.customer_name || "Customer")}
+                </strong>
+
+                <p>${escapeHtml(order.phone || "")}</p>
+
                 <p>${escapeHtml(order.address || "")}</p>
+
                 ${items.map(item => `
-                  <p>${escapeHtml(item.name || "Product")} — Qty: ${escapeHtml(item.quantity ?? item.qty ?? 1)}</p>
+                  <p>
+                    ${escapeHtml(item.name || "Product")}
+                    — Qty:
+                    ${escapeHtml(item.quantity ?? item.qty ?? 1)}
+                  </p>
                 `).join("")}
+
                 <strong>Total: ${money(order.total)}</strong>
-                <p>Status: ${escapeHtml(order.status || "New order")}</p>
-                ${phone ? `<a href="https://wa.me/${phone}?text=${message}" target="_blank" rel="noopener">WhatsApp Message</a>` : ""}
+
+                <p>
+                  Status:
+                  <strong>${escapeHtml(status)}</strong>
+                </p>
+
+                <label style="display:block;margin:10px 0">
+                  Update status
+
+                  <select data-order-status="${escapeHtml(order.id)}">
+                    ${[
+                      "New order",
+                      "Processing",
+                      "Shipped",
+                      "Delivered",
+                      "Cancelled"
+                    ].map(option => `
+                      <option
+                        value="${option}"
+                        ${status.toLowerCase() === option.toLowerCase() ? "selected" : ""}
+                      >
+                        ${option}
+                      </option>
+                    `).join("")}
+                  </select>
+                </label>
+
+                ${phone ? `
+                  <a
+                    href="https://wa.me/${phone}?text=${message}"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    WhatsApp Message
+                  </a>
+                ` : ""}
+
               </div>
             `;
           }).join("")
         : "<p>No customer orders yet.</p>";
+
+      container.querySelectorAll("[data-order-status]").forEach(select => {
+        select.addEventListener("change", () => {
+          updateOrderStatus(
+            select.dataset.orderStatus,
+            select.value
+          );
+        });
+      });
     }
 
     updateDashboardStats();
 
   } catch (error) {
-    if ($("adminOrders")) $("adminOrders").textContent = error.message;
+    if ($("adminOrders")) {
+      $("adminOrders").textContent = error.message;
+    }
   }
 }
 
-// SELLER APPROVALS
+/* UPDATE ORDER STATUS */
+
+async function updateOrderStatus(id, status) {
+  try {
+    const { error } = await db
+      .from("orders")
+      .update({ status })
+      .eq("id", id);
+
+    if (error) throw error;
+
+    const order = currentOrders.find(item =>
+      String(item.id) === String(id)
+    );
+
+    if (order) {
+      order.status = status;
+    }
+
+    updateDashboardStats();
+
+  } catch (error) {
+    alert("Could not update order: " + error.message);
+    await loadOrders();
+  }
+}
+
+/* SELLER PRODUCT APPROVALS */
 
 async function loadPendingProducts() {
   try {
@@ -440,207 +832,79 @@ async function loadPendingProducts() {
       .from("products")
       .select("*")
       .eq("approval_status", "pending")
-      .order("created_at", { ascending: false });
+      .order("created_at", {
+        ascending: false
+      });
 
     if (error) throw error;
 
     const products = data || [];
+
     setText("pendingCount", products.length);
 
     const container = $("pendingProducts");
+
     if (!container) return;
 
     container.innerHTML = products.length
-      ? products.map(p => `
-        <div style="padding:12px;margin-bottom:10px;border:1px solid #ddd;border-radius:12px">
-          <strong>${escapeHtml(p.name)}</strong>
-          <p>${money(p.price)}</p>
-          ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="" style="width:100%;max-width:180px;border-radius:10px">` : ""}
-          <p>Seller: ${escapeHtml(p.seller_id || "Unknown")}</p>
-          <button type="button" data-approve="${escapeHtml(p.id)}">Approve</button>
-          <button type="button" data-reject="${escapeHtml(p.id)}">Reject</button>
+      ? products.map(product => `
+        <div
+          style="
+            padding:12px;
+            margin-bottom:10px;
+            border:1px solid #ddd;
+            border-radius:12px
+          "
+        >
+
+          <strong>${escapeHtml(product.name)}</strong>
+
+          <p>${money(product.price)}</p>
+
+          ${product.image_url ? `
+            <img
+              src="${escapeHtml(product.image_url)}"
+              alt=""
+              style="
+                width:100%;
+                max-width:180px;
+                border-radius:10px
+              "
+            >
+          ` : ""}
+
+          <p>
+            Seller:
+            ${escapeHtml(product.seller_id || "Unknown")}
+          </p>
+
+          <button
+            type="button"
+            data-approve="${escapeHtml(product.id)}"
+          >
+            Approve
+          </button>
+
+          <button
+            type="button"
+            data-reject="${escapeHtml(product.id)}"
+          >
+            Reject
+          </button>
+
         </div>
       `).join("")
       : "<p>No pending products.</p>";
 
-    container.querySelectorAll("[data-approve]").forEach(btn => {
-      btn.onclick = () => reviewSellerProduct(btn.dataset.approve, "approved");
+    container.querySelectorAll("[data-approve]").forEach(button => {
+      button.onclick = () => {
+        reviewSellerProduct(
+          button.dataset.approve,
+          "approved"
+        );
+      };
     });
 
-    container.querySelectorAll("[data-reject]").forEach(btn => {
-      btn.onclick = () => reviewSellerProduct(btn.dataset.reject, "rejected");
-    });
-
-  } catch (error) {
-    if ($("pendingProducts")) $("pendingProducts").textContent = error.message;
-  }
-}
-
-async function reviewSellerProduct(id, status) {
-  if (!confirm(`Are you sure you want to ${status} this product?`)) return;
-
-  try {
-    requireDatabase();
-
-    const { error } = await db.from("products")
-      .update({ approval_status: status, active: status === "approved" })
-      .eq("id", id);
-
-    if (error) throw error;
-
-    alert(`Product ${status} successfully.`);
-    await loadDashboard();
-  } catch (error) {
-    alert(error.message);
-  }
-}
-
-// CUSTOMER MESSAGES
-
-async function loadConversations() {
-  try {
-    requireDatabase();
-
-    const { data, error } = await db
-      .from("chili_conversations")
-      .select("id, customer_name, customer_phone, product_name, created_at")
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    const conversations = data || [];
-    setText("messageCount", conversations.length);
-    setText("messageShortcutCount", conversations.length);
-
-    const container = $("adminConversations");
-    if (!container) return;
-
-    container.innerHTML = conversations.length
-      ? conversations.map(c => `
-        <div style="padding:12px;margin-bottom:10px;border:1px solid #ddd;border-radius:12px">
-          <strong>${escapeHtml(c.customer_name)}</strong>
-          <p>Phone: ${escapeHtml(c.customer_phone)}</p>
-          <p>Product: ${escapeHtml(c.product_name)}</p>
-          <button type="button" data-open-conversation="${escapeHtml(c.id)}">Open Conversation</button>
-        </div>
-      `).join("")
-      : "<p>No customer messages yet.</p>";
-
-    container.querySelectorAll("[data-open-conversation]").forEach(btn => {
-      btn.onclick = () => openConversation(btn.dataset.openConversation);
-    });
-
-  } catch (error) {
-    if ($("adminConversations")) $("adminConversations").textContent = error.message;
-  }
-}
-
-async function openConversation(id) {
-  try {
-    requireDatabase();
-    selectedConversationId = id;
-
-    const { data, error } = await db
-      .from("chili_conversations")
-      .select("customer_name, customer_phone, product_name")
-      .eq("id", id)
-      .single();
-
-    if (error) throw error;
-
-    if ($("conversationChat")) $("conversationChat").style.display = "block";
-
-    setText("conversationTitle", `${data.customer_name} — ${data.product_name}`);
-    setText("replyMessage", "Loading messages...");
-
-    await loadConversationMessages();
-
-    $("conversationChat")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  } catch (error) {
-    setText("replyMessage", error.message);
-  }
-}
-
-async function loadConversationMessages() {
-  if (!selectedConversationId) return;
-
-  requireDatabase();
-
-  const { data, error } = await db
-    .from("chili_messages")
-    .select("sender, message, created_at")
-    .eq("conversation_id", selectedConversationId)
-    .order("created_at", { ascending: true });
-
-  if (error) throw error;
-
-  const container = $("conversationMessages");
-  if (!container) return;
-
-  container.innerHTML = data?.length
-    ? data.map(item => `
-      <div style="max-width:85%;margin:10px ${item.sender === "owner" ? "0 0 10px auto" : "0 auto 10px 0"};padding:10px;border-radius:10px;background:${item.sender === "owner" ? "#dcecff" : "#fff"};border:1px solid #ddd">
-        <strong>${item.sender === "owner" ? "CHILI Owner" : "Customer"}</strong>
-        <p>${escapeHtml(item.message)}</p>
-        <small>${escapeHtml(new Date(item.created_at).toLocaleString())}</small>
-      </div>
-    `).join("")
-    : "<p>No messages in this conversation.</p>";
-
-  setText("replyMessage", "");
-}
-
-// OWNER REPLIES
-
-on("adminReplyForm", "submit", async event => {
-  event.preventDefault();
-
-  const message = $("adminReplyText")?.value.trim();
-
-  if (!selectedConversationId) {
-    setText("replyMessage", "Open a conversation first.");
-    return;
-  }
-
-  if (!message) return;
-
-  setText("replyMessage", "Sending reply...");
-
-  try {
-    requireDatabase();
-
-    const { data: sessionData, error: sessionError } = await db.auth.getSession();
-    if (sessionError) throw sessionError;
-    if (!sessionData.session) throw new Error("Please log in again.");
-
-    const { error } = await db.from("chili_messages").insert({
-      conversation_id: selectedConversationId,
-      sender: "owner",
-      message
-    });
-
-    if (error) throw error;
-
-    $("adminReplyText").value = "";
-    await loadConversationMessages();
-    setText("replyMessage", "Reply sent.");
-
-  } catch (error) {
-    setText("replyMessage", error.message);
-  }
-});
-
-// REFRESH BUTTONS
-
-on("refreshBtn", "click", loadProducts);
-on("refreshOrders", "click", loadOrders);
-on("refreshPending", "click", loadPendingProducts);
-on("refreshMessages", "click", loadConversations);
-
-// STARTUP
-
-document.addEventListener("DOMContentLoaded", () => {
-  showLogin();
-  checkSession();
-});
+    container.querySelectorAll("[data-reject]").forEach(button => {
+      button.onclick = () => {
         
