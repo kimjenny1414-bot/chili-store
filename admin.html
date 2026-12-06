@@ -11,142 +11,191 @@
 <link rel="stylesheet" href="admin.css">
 
 <style>
-/* CHILI reference dashboard layout */
-body.admin-body {
+*{box-sizing:border-box}
+
+body.admin-body{
+  margin:0;
   background:#f0f2ff;
-  padding-bottom:85px;
+  min-height:100vh;
+  padding-bottom:90px;
 }
 
-.topbar {
-  min-height:125px;
-  padding:22px 20px;
-  border-radius:0 0 30px 30px;
-  background:
-    radial-gradient(circle at 85% 10%,#287cff 0,transparent 40%),
-    linear-gradient(120deg,#063bb7,#075eea 65%,#092e9b);
+/* IMPORTANT: LOGIN VISIBILITY */
+#loginPanel{
+  display:block;
+  width:min(420px,92%);
+  margin:65px auto;
+  padding:28px 22px;
+  background:#fff;
+  border-radius:22px;
+  box-shadow:0 10px 35px rgba(0,0,0,.12);
+  position:relative;
+  z-index:10;
 }
 
-.brand-area {
+#loginPanel.hidden,
+#dashboard.hidden{
+  display:none !important;
+}
+
+#loginPanel h1{
+  color:#0755d9;
+  font-size:25px;
+  margin-top:0;
+}
+
+#loginPanel p{color:#64748b}
+
+#loginForm{
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+}
+
+#loginForm label{
+  display:block;
+  font-weight:700;
+  color:#24324d;
+}
+
+#loginForm input{
+  display:block;
+  width:100%;
+  margin-top:7px;
+  padding:14px;
+  border:1px solid #dbe2ef;
+  border-radius:12px;
+  font-size:16px;
+  background:#fff;
+  color:#172033;
+}
+
+#loginForm button{
+  width:100%;
+  padding:14px;
+  border:0;
+  border-radius:12px;
+  background:#0755d9;
+  color:#fff;
+  font-size:16px;
+  font-weight:800;
+}
+
+#loginError{
+  color:#dc2626;
+  overflow-wrap:anywhere;
+}
+
+/* HEADER */
+.topbar{
+  min-height:110px;
+  padding:20px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  background:linear-gradient(120deg,#063bb7,#075eea,#092e9b);
+  border-radius:0 0 25px 25px;
+  color:#fff;
+}
+
+.brand-area{
   display:flex;
   align-items:center;
   gap:12px;
-  color:white;
 }
 
-.brand-icon {
-  font-size:45px;
+.brand-icon{font-size:38px}
+
+.brand{
+  color:#fff;
+  text-decoration:none;
+  font-size:29px;
+  font-weight:900;
 }
 
-.brand {
-  font-size:31px;
-  line-height:1;
-}
-
-.brand-subtitle {
+.brand-subtitle{
   display:block;
-  margin-top:6px;
   color:#e0eaff;
   font-size:13px;
-  font-weight:600;
 }
 
-#logoutBtn {
+#logoutBtn{
+  border:0;
   background:#fff;
   color:#0755d9;
-  border-radius:25px;
+  border-radius:22px;
   padding:11px 15px;
-  font-size:13px;
+  font-weight:800;
 }
 
-.admin-main {
-  width:min(1100px,96%);
+.admin-main{
+  width:min(1100px,94%);
   margin:18px auto 100px;
 }
 
-.admin-welcome {
+.admin-welcome{
+  padding:22px;
+  margin-bottom:18px;
+  border-radius:22px;
+  color:#fff;
   background:linear-gradient(135deg,#0b43bd,#0868ed);
-  color:white;
-  border-radius:24px;
-  padding:21px;
-  margin:18px 0;
-  box-shadow:0 7px 20px #0755d927;
 }
 
-.admin-welcome h1 {
-  color:white;
-  font-size:23px;
-}
+.admin-welcome h1{color:#fff}
+.admin-welcome p{color:#e2ecff}
 
-.admin-welcome p {
-  color:#e2ecff;
-  margin-bottom:0;
-}
-
-.store-status {
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  margin-top:9px;
+.store-status{
   color:#e8f2ff;
   font-size:13px;
 }
 
-.online-dot {
-  width:10px;
-  height:10px;
-  background:#20df78;
-  border-radius:50%;
+.online-dot{
   display:inline-block;
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:#20df78;
+  margin-right:5px;
 }
 
-.stats {
+.store-link{
+  display:inline-block;
+  margin-top:10px;
+  color:#0755d9;
+  font-weight:800;
+  text-decoration:none;
+}
+
+/* STATISTICS */
+.stats{
+  display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:11px;
+  gap:12px;
   margin:15px 0;
 }
 
-.stats .panel {
-  min-height:118px;
-  padding:16px;
+.panel{
+  min-width:0;
+  background:#fff;
+  padding:17px;
+  margin-bottom:15px;
+  border-radius:18px;
+  box-shadow:0 4px 18px rgba(20,40,90,.06);
+}
+
+.stats .panel{
+  min-height:115px;
   display:flex;
   flex-direction:column;
   justify-content:center;
-  position:relative;
-  overflow:hidden;
 }
 
-.stat-icon {
-  font-size:25px;
-  margin-bottom:7px;
-}
+.stat-icon{font-size:25px}
+.stats strong{font-size:24px;margin:5px 0}
+.stats span{font-size:13px;color:#64748b}
 
-.stats .panel strong {
-  font-size:25px;
-  margin:2px 0 5px;
-}
-
-.stats .panel span {
-  font-size:13px;
-  color:#4c5876;
-}
-
-.stats .panel:nth-child(1) {
-  border-left:4px solid #0866ed;
-}
-
-.stats .panel:nth-child(2) {
-  border-left:4px solid #12bd65;
-}
-
-.stats .panel:nth-child(3) {
-  border-left:4px solid #963fe8;
-}
-
-.stats .panel:nth-child(4) {
-  border-left:4px solid #f6a800;
-}
-
-.admin-section-title {
+.admin-section-title{
   display:flex;
   align-items:center;
   justify-content:space-between;
@@ -154,97 +203,182 @@ body.admin-body {
   margin-bottom:14px;
 }
 
-.admin-section-title h2 {
-  margin:0;
-  font-size:19px;
-}
+.admin-section-title h2{font-size:18px;margin:0}
 
-.admin-grid {
+.admin-grid{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
   gap:12px;
 }
 
-.admin-grid .panel {
-  min-width:0;
-}
-
-.shortcut-grid {
+.shortcut-grid{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
   gap:10px;
 }
 
-.shortcut-card {
-  min-height:115px;
-  padding:15px 12px;
+.shortcut-card{
+  min-height:110px;
+  padding:15px;
   display:flex;
   flex-direction:column;
   justify-content:center;
-  gap:8px;
-  border-radius:18px;
+  gap:7px;
+  border-radius:16px;
   text-decoration:none;
+  color:#172b50;
   font-weight:800;
-  color:#14244b;
 }
 
-.shortcut-card .shortcut-icon {
-  font-size:30px;
-}
+.shortcut-icon{font-size:28px}
+.shortcut-blue{background:#dceaff}
+.shortcut-purple{background:#eee0ff}
+.shortcut-green{background:#ddf9e9}
+.shortcut-orange{background:#fff0d4}
 
-.shortcut-blue {background:#dceaff}
-.shortcut-purple {background:#eee0ff}
-.shortcut-green {background:#ddf9e9}
-.shortcut-orange {background:#fff0d4}
-
-.sales-panel {
+.sales-panel{
   background:linear-gradient(135deg,#092c91,#0759d9);
-  color:white;
-  border:0;
-}
-
-.sales-panel h2 {
-  color:white;
-}
-
-.sales-panel .muted {
-  color:#dbe8ff;
-}
-
-#salesChart {
-  width:100%;
-  min-height:190px;
   color:#fff;
+}
+
+.sales-panel h2{color:#fff}
+.sales-panel .muted{color:#dbe8ff}
+
+#salesChart{
+  width:100%;
+  min-height:170px;
   overflow:hidden;
 }
 
-#salesChart canvas,
-#salesChart svg {
-  max-width:100%;
+#adminProducts{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
 }
 
-.admin-product {
-  min-width:0;
+.admin-product-card{
+  overflow:hidden;
+  background:#fff;
+  border:1px solid #e5eaf3;
+  border-radius:15px;
 }
 
-.bottom-nav {
+.admin-product-photo{
+  height:135px;
+  background:#f1f4fa;
+}
+
+.admin-product-photo img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+
+.admin-no-photo{
+  height:100%;
+  display:grid;
+  place-items:center;
+  font-size:35px;
+}
+
+.admin-product-details{padding:12px}
+.admin-product-details h3{font-size:15px}
+.admin-product-price{font-weight:900;color:#0755d9}
+
+.admin-product-actions{
+  display:flex;
+  gap:7px;
+}
+
+.admin-product-actions button{
+  flex:1;
+  padding:9px 5px;
+  border:0;
+  border-radius:8px;
+  background:#e7efff;
+  color:#0755d9;
+  font-weight:700;
+}
+
+#conversationChat{margin-top:18px}
+
+#conversationMessages{
+  min-height:100px;
+  padding:12px;
+  background:#f2f5ff;
+  border-radius:14px;
+  overflow-wrap:anywhere;
+}
+
+#adminReplyText{
+  width:100%;
+  min-height:80px;
+  padding:12px;
+  border:1px solid #dce3ef;
+  border-radius:12px;
+}
+
+#productForm{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+
+#productForm label{
+  display:block;
+  font-weight:700;
+}
+
+#productForm input,
+#productForm select,
+#productForm textarea{
+  width:100%;
+  padding:12px;
+  margin-top:6px;
+  border:1px solid #dce3ef;
+  border-radius:10px;
+  background:#fff;
+  color:#172033;
+}
+
+#productForm .form-actions,
+#productForm #productMessage{
+  grid-column:1/-1;
+}
+
+.primary,.secondary{
+  padding:11px 15px;
+  border:0;
+  border-radius:10px;
+  font-weight:800;
+  cursor:pointer;
+}
+
+.primary{
+  background:#0755d9;
+  color:#fff;
+}
+
+.secondary{
+  background:#e8efff;
+  color:#0755d9;
+}
+
+.bottom-nav{
   position:fixed;
   z-index:1000;
   left:0;
   right:0;
   bottom:0;
   display:flex;
-  align-items:center;
   justify-content:space-around;
   background:#fff;
   border-top:1px solid #e5eafa;
-  box-shadow:0 -5px 20px #172b6015;
   padding:9px 4px calc(9px + env(safe-area-inset-bottom));
 }
 
-.bottom-nav a {
+.bottom-nav a{
   flex:1;
-  min-width:0;
   display:flex;
   flex-direction:column;
   align-items:center;
@@ -253,102 +387,39 @@ body.admin-body {
   color:#344368;
   font-size:11px;
   font-weight:800;
-  padding:5px 1px;
 }
 
-.bottom-nav a span {
-  font-size:22px;
-}
+.bottom-nav a span{font-size:22px}
+.bottom-nav a.active{color:#075be8}
 
-.bottom-nav a.active {
-  color:#075be8;
-}
-
-.bottom-nav a:active {
-  background:#edf3ff;
-  border-radius:12px;
-}
-
-#conversationChat {
-  margin-top:18px;
-}
-
-#conversationMessages {
-  min-height:100px;
-  padding:12px;
-  background:#f2f5ff;
-  border-radius:14px;
-  overflow-wrap:anywhere;
-}
-
-#adminReplyText {
-  width:100%;
-  min-height:80px;
-  padding:12px;
-  border:1px solid #dce3ef;
-  border-radius:12px;
-}
-
-.owner-footer {
+.owner-footer{
   text-align:center;
   padding:20px 5px;
   color:#8993aa;
   font-size:12px;
 }
 
-@media(max-width:700px) {
-  .topbar {
-    min-height:110px;
-    padding:19px 15px;
-  }
-
-  .brand-icon {font-size:38px}
-  .brand {font-size:27px}
-
-  .admin-main {
-    width:94%;
-    margin-top:12px;
-  }
-
-  .admin-welcome {
-    padding:19px;
-    border-radius:22px;
-  }
-
-  .admin-welcome h1 {font-size:21px}
-
-  .admin-grid {
-    grid-template-columns:1fr;
-  }
-
-  .stats .panel {
-    min-height:112px;
-    padding:13px;
-  }
-
-  .stats .panel strong {font-size:23px}
-
-  .admin-grid .panel {margin-bottom:0}
-
-  #adminProducts {
-    grid-template-columns:repeat(2,minmax(0,1fr));
-  }
+@media(max-width:700px){
+  .admin-grid{grid-template-columns:1fr}
+  .admin-main{width:94%}
+  .topbar{padding:17px 13px}
+  .brand{font-size:25px}
+  .brand-icon{font-size:34px}
 }
 
-@media(max-width:360px) {
-  .brand {font-size:23px}
-  #logoutBtn {padding:9px;font-size:11px}
-  .bottom-nav a {font-size:10px}
+@media(max-width:380px){
+  .brand{font-size:22px}
+  #logoutBtn{padding:9px;font-size:12px}
 }
 </style>
 </head>
 
 <body class="admin-body">
 
-<!-- OWNER LOGIN -->
-<section id="loginPanel" class="login-panel">
+<!-- LOGIN -->
+<section id="loginPanel">
   <h1>🛍️ CHILI Owner Login</h1>
-  <p class="muted">Sign in to manage your store.</p>
+  <p>Sign in to manage your store.</p>
 
   <form id="loginForm">
     <label>Email
@@ -360,292 +431,173 @@ body.admin-body {
     </label>
 
     <button class="primary" type="submit">Sign in</button>
-    <p id="loginError" class="error" role="alert"></p>
+    <p id="loginError" role="alert"></p>
   </form>
 </section>
 
-<!-- OWNER DASHBOARD -->
+<!-- DASHBOARD -->
 <div id="dashboard" class="hidden">
 
-  <header class="topbar">
-    <div class="brand-area">
-      <span class="brand-icon">🛍️</span>
-      <div>
-        <a href="index.html" class="brand">CHILI</a>
-        <span class="brand-subtitle">Owner Dashboard</span>
-      </div>
+<header class="topbar">
+  <div class="brand-area">
+    <span class="brand-icon">🛍️</span>
+    <div>
+      <a href="index.html" class="brand">CHILI</a>
+      <span class="brand-subtitle">Owner Dashboard</span>
+    </div>
+  </div>
+  <button id="logoutBtn" type="button">↪ Logout</button>
+</header>
+
+<main class="admin-main">
+
+<section class="admin-welcome">
+  <h1>My Store ✓</h1>
+  <div class="store-status"><span class="online-dot"></span>Online</div>
+  <p>Grow your business with CHILI 🚀</p>
+  <a href="index.html" style="color:white">Visit Store ↗</a>
+</section>
+
+<section class="stats">
+  <div class="panel"><div class="stat-icon">🛒</div><strong id="orderCount">0</strong><span>Total Orders</span></div>
+  <div class="panel"><div class="stat-icon">💵</div><strong id="revenueCount">0 د.ل</strong><span>Total Sales</span></div>
+  <div class="panel"><div class="stat-icon">👥</div><strong id="customerCount">0</strong><span>Total Customers</span></div>
+  <div class="panel"><div class="stat-icon">⭐</div><strong id="commissionCount">0 د.ل</strong><span>Commission (10%)</span></div>
+</section>
+
+<section class="panel sales-panel">
+  <div class="admin-section-title"><h2>📊 Sales Performance</h2><span>Last 7 days</span></div>
+  <div id="salesChart">Sales information will appear here.</div>
+</section>
+
+<section class="panel">
+  <h2>⚡ Quick Actions</h2>
+  <div class="shortcut-grid">
+    <a href="#productFormSection" class="shortcut-card shortcut-blue"><span class="shortcut-icon">📦</span>Add Products<small>List new products</small></a>
+    <a href="#ordersSection" class="shortcut-card shortcut-purple"><span class="shortcut-icon">📋</span>View Orders<small>Manage orders</small></a>
+    <a href="seller-approvals.html" class="shortcut-card shortcut-green"><span class="shortcut-icon">👥</span>Sellers<small>Review products</small></a>
+    <a href="#messagesSection" class="shortcut-card shortcut-orange"><span class="shortcut-icon">💬</span>Messages<small>Talk to customers</small></a>
+  </div>
+</section>
+
+<div class="admin-grid">
+
+<section id="messagesSection" class="panel">
+  <div class="admin-section-title">
+    <h2>💬 Customer Messages</h2>
+    <button id="refreshMessages" class="secondary" type="button">Refresh</button>
+  </div>
+  <p>Conversations: <strong id="messageCount">0</strong></p>
+  <small id="messageShortcutCount"></small>
+  <div id="adminConversations"></div>
+
+  <div id="conversationChat" style="display:none">
+    <h3 id="conversationTitle">Conversation</h3>
+    <div id="conversationMessages"></div>
+    <form id="adminReplyForm">
+      <textarea id="adminReplyText" required maxlength="2000" placeholder="Write your reply..."></textarea>
+      <button class="primary" type="submit">Send Reply</button>
+      <p id="replyMessage"></p>
+    </form>
+  </div>
+</section>
+
+<section id="ordersSection" class="panel">
+  <div class="admin-section-title">
+    <h2>🛒 Customer Orders</h2>
+    <button id="refreshOrders" class="secondary" type="button">Refresh</button>
+  </div>
+  <div id="adminOrders"></div>
+</section>
+
+</div>
+
+<section id="productFormSection" class="panel">
+  <h2 id="formTitle">➕ Add a Product</h2>
+  <form id="productForm">
+    <input type="hidden" id="productId">
+
+    <label>Product name
+      <input id="productName" required maxlength="100">
+    </label>
+
+    <label>Category
+      <select id="productCategory">
+        <option>Fashion</option>
+        <option>Electronics</option>
+        <option>Beauty</option>
+        <option>Accessories</option>
+        <option>Home</option>
+        <option>Other</option>
+      </select>
+    </label>
+
+    <label>Price (LYD)
+      <input id="productPrice" type="number" min="0.01" step="0.01" required>
+    </label>
+
+    <label>Stock
+      <input id="productStock" type="number" min="0" step="1" value="0" required>
+    </label>
+
+    <label>Description
+      <textarea id="productDescription" maxlength="500"></textarea>
+    </label>
+
+    <label>Product photo
+      <input id="productImage" type="file" accept="image/*">
+    </label>
+
+    <div class="form-actions">
+      <button class="primary" type="submit">Save Product</button>
+      <button id="cancelEdit" class="secondary hidden" type="button">Cancel Edit</button>
     </div>
 
-    <button id="logoutBtn" type="button">↪ Logout</button>
-  </header>
+    <p id="productMessage"></p>
+  </form>
+</section>
 
-  <main class="admin-main">
+<section class="panel">
+  <div class="admin-section-title">
+    <h2>📦 Your Products</h2>
+    <button id="refreshBtn" class="secondary" type="button">Refresh</button>
+  </div>
+  <p>Products: <strong id="productCount">0</strong></p>
+  <div id="adminProducts"></div>
+</section>
 
-    <!-- WELCOME -->
-    <section class="admin-welcome">
-      <div>
-        <h1>My Store <span>✓</span></h1>
-        <div class="store-status">
-          <span class="online-dot"></span>
-          Online
-        </div>
-        <p>Grow your business with CHILI 🚀</p>
-      </div>
-      <a href="index.html" class="store-link">Visit Store ↗</a>
-    </section>
+<section class="panel">
+  <div class="admin-section-title">
+    <h2>👥 Seller Product Approvals</h2>
+    <button id="refreshPending" class="secondary" type="button">Refresh</button>
+  </div>
+  <p>Pending: <strong id="pendingCount">0</strong></p>
+  <div id="pendingProducts"></div>
+</section>
 
-    <!-- STATISTICS -->
-    <section class="stats">
+<section id="settingsSection" class="panel">
+  <h2>⚙️ Settings</h2>
+  <p>Manage your CHILI store.</p>
+  <a class="store-link" href="seller-approvals.html">Seller Applications</a><br>
+  <a class="store-link" href="index.html">Open Store</a>
+</section>
 
-      <div class="panel">
-        <div class="stat-icon">🛒</div>
-        <strong id="orderCount">0</strong>
-        <span>Total Orders</span>
-      </div>
+<footer class="owner-footer">❤️ CHILI — Owner Dashboard</footer>
+</main>
 
-      <div class="panel">
-        <div class="stat-icon">💵</div>
-        <strong id="revenueCount">0 LYD</strong>
-        <span>Total Sales</span>
-      </div>
-
-      <div class="panel">
-        <div class="stat-icon">👥</div>
-        <strong id="customerCount">0</strong>
-        <span>Total Customers</span>
-      </div>
-
-      <div class="panel">
-        <div class="stat-icon">⭐</div>
-        <strong id="commissionCount">0 LYD</strong>
-        <span>Commission (10%)</span>
-      </div>
-
-    </section>
-
-    <!-- SALES OVERVIEW -->
-    <section class="panel sales-panel">
-      <div class="admin-section-title">
-        <h2>📊 Sales Performance</h2>
-        <span class="muted">Last 7 days</span>
-      </div>
-      <div id="salesChart">
-        Sales information will appear here.
-      </div>
-    </section>
-
-    <!-- QUICK ACTIONS -->
-    <section class="panel">
-      <div class="admin-section-title">
-        <h2>⚡ Quick Actions</h2>
-      </div>
-
-      <div class="shortcut-grid">
-        <a href="#productFormSection" class="shortcut-card shortcut-blue">
-          <span class="shortcut-icon">📦</span>
-          Add Products
-          <small>List new products</small>
-        </a>
-
-        <a href="#ordersSection" class="shortcut-card shortcut-purple">
-          <span class="shortcut-icon">📋</span>
-          View Orders
-          <small>Manage customer orders</small>
-        </a>
-
-        <a href="seller-approvals.html" class="shortcut-card shortcut-green">
-          <span class="shortcut-icon">👥</span>
-          Sellers
-          <small>Review products</small>
-        </a>
-
-        <a href="#messagesSection" class="shortcut-card shortcut-orange">
-          <span class="shortcut-icon">💬</span>
-          Messages
-          <small>Talk to customers</small>
-        </a>
-      </div>
-    </section>
-
-    <!-- MESSAGES AND RECENT ORDERS -->
-    <div class="admin-grid">
-
-      <section id="messagesSection" class="panel">
-        <div class="admin-section-title">
-          <h2>💬 Customer Messages</h2>
-          <button id="refreshMessages" class="secondary" type="button">
-            Refresh
-          </button>
-        </div>
-
-        <p>Conversations: <strong id="messageCount">0</strong></p>
-        <small id="messageShortcutCount"></small>
-
-        <div id="adminConversations" class="admin-list"></div>
-
-        <div id="conversationChat" style="display:none">
-          <h3 id="conversationTitle">Conversation</h3>
-
-          <div id="conversationMessages"></div>
-
-          <form id="adminReplyForm">
-            <textarea id="adminReplyText" required maxlength="2000"
-              placeholder="Write your reply..."></textarea>
-            <button class="primary" type="submit">Send Reply</button>
-            <p id="replyMessage" role="status"></p>
-          </form>
-        </div>
-      </section>
-
-      <section id="ordersSection" class="panel">
-        <div class="admin-section-title">
-          <h2>🛒 Recent Orders</h2>
-          <button id="refreshOrders" class="secondary" type="button">
-            Refresh
-          </button>
-        </div>
-
-        <div id="adminOrders" class="orders-list"></div>
-      </section>
-
-    </div>
-
-    <!-- ADD PRODUCT -->
-    <section id="productFormSection" class="panel">
-      <div class="admin-section-title">
-        <h2>➕ Add a Product</h2>
-      </div>
-
-      <form id="productForm" class="admin-grid">
-        <input type="hidden" id="productId">
-
-        <label>Product name
-          <input id="productName" required maxlength="100"
-            placeholder="Product name">
-        </label>
-
-        <label>Category
-          <select id="productCategory">
-            <option>Fashion</option>
-            <option>Electronics</option>
-            <option>Beauty</option>
-            <option>Accessories</option>
-            <option>Home</option>
-            <option>Other</option>
-          </select>
-        </label>
-
-        <label>Price (LYD)
-          <input id="productPrice" type="number" min="0.01"
-            step="0.01" required>
-        </label>
-
-        <label>Stock quantity
-          <input id="productStock" type="number" min="0"
-            step="1" value="0" required>
-        </label>
-
-        <label>Description
-          <textarea id="productDescription" maxlength="500"></textarea>
-        </label>
-
-        <label>Product photo
-          <input id="productImage" type="file" accept="image/*">
-        </label>
-
-        <div class="form-actions">
-          <button class="primary" type="submit">Save Product</button>
-          <button id="cancelEdit" class="secondary hidden" type="button">
-            Cancel Edit
-          </button>
-        </div>
-
-        <p id="productMessage" role="status"></p>
-      </form>
-    </section>
-
-    <!-- PRODUCTS -->
-    <section class="panel">
-      <div class="admin-section-title">
-        <h2>📦 Your Products</h2>
-        <button id="refreshBtn" class="secondary" type="button">
-          Refresh
-        </button>
-      </div>
-
-      <p>Products: <strong id="productCount">0</strong></p>
-      <div id="adminProducts" class="admin-list"></div>
-    </section>
-
-    <!-- SELLER APPROVALS -->
-    <section class="panel">
-      <div class="admin-section-title">
-        <h2>👥 Seller Product Approvals</h2>
-        <button id="refreshPending" class="secondary" type="button">
-          Refresh
-        </button>
-      </div>
-
-      <p>Pending products: <strong id="pendingCount">0</strong></p>
-      <div id="pendingProducts" class="admin-list"></div>
-    </section>
-
-    <!-- CUSTOMERS -->
-    <section id="customersSection" class="panel">
-      <h2>👥 Customers</h2>
-      <p class="muted">
-        Customer information is available through your orders and conversations.
-      </p>
-    </section>
-
-    <!-- SETTINGS -->
-    <section id="settingsSection" class="panel">
-      <h2>⚙️ Settings</h2>
-      <p class="muted">Manage your CHILI store.</p>
-      <a href="seller-approvals.html" class="store-link">
-        Seller Applications
-      </a>
-      <a href="index.html" class="store-link">
-        Open Store
-      </a>
-    </section>
-
-    <footer class="owner-footer">
-      ❤️ CHILI — Owner Dashboard
-    </footer>
-
-  </main>
-
-  <!-- ANDROID BOTTOM NAVIGATION -->
-  <nav class="bottom-nav">
-    <a href="#dashboard" class="active">
-      <span>🏠</span>
-      Dashboard
-    </a>
-    <a href="#productFormSection">
-      <span>📦</span>
-      Products
-    </a>
-    <a href="#ordersSection">
-      <span>📋</span>
-      Orders
-    </a>
-    <a href="#messagesSection">
-      <span>💬</span>
-      Messages
-    </a>
-    <a href="#settingsSection">
-      <span>⚙️</span>
-      Settings
-    </a>
-  </nav>
+<nav class="bottom-nav">
+  <a href="#dashboard" class="active"><span>🏠</span>Dashboard</a>
+  <a href="#productFormSection"><span>📦</span>Products</a>
+  <a href="#ordersSection"><span>📋</span>Orders</a>
+  <a href="#messagesSection"><span>💬</span>Messages</a>
+  <a href="#settingsSection"><span>⚙️</span>Settings</a>
+</nav>
 
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="admin.js?v=9"></script>
+<script src="admin.js?v=10"></script>
 
 </body>
-  </html>
-  
+</html>
